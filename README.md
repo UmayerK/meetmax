@@ -14,7 +14,7 @@ Windows is the main target. macOS and Linux work too; differences are marked.
 ## Install the Windows app (the .exe)
 
 1. Open **[Releases](https://github.com/UmayerK/meetmax/releases)** of this repository and download
-   **`Meetmax-Setup-1.8.0.exe`** (183 MB).
+   **`Meetmax-Setup-1.9.0.exe`** (183 MB).
 2. Run it. Choose a folder (the default is `%LOCALAPPDATA%\Programs\Meetmax`), press **Install**, and leave
    **Start Meetmax and set it up** ticked on the last page. Keep the default folder: it needs no administrator
    rights, while a folder under `C:\Program Files` does, and the installer would fail there.
