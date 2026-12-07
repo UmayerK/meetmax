@@ -6,7 +6,7 @@
 //   npm run dist:win
 //
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 
 const app = path.resolve(import.meta.dirname, "..")
@@ -31,21 +31,17 @@ if (!existsSync(path.join(unpacked, "Meetmax.exe"))) {
   process.exit(1)
 }
 
-// Packaged builds load the on-device speech library from resources/transcribe (electron/services/localAsr.ts).
-// electron-builder cannot copy it because vendor/ is gitignored, so it goes into the payload after packaging
-// and before the installer is compiled.
-const libSrc = path.join(app, "vendor", "transcribe", "win-x64")
-if (!existsSync(libSrc) || readdirSync(libSrc).length === 0) {
+// Packaged builds load the on-device speech library from resources/transcribe (electron/services/localAsr.ts);
+// build.win.extraResources copies it from vendor/transcribe/win-x64, and electron-builder only warns when that
+// folder is absent — which silently produces an installer with no speech recognition. Fail loudly instead.
+const libInPayload = path.join(unpacked, "resources", "transcribe")
+if (!existsSync(libInPayload)) {
   console.error(
-    `vendor/transcribe/win-x64 is missing: this installer would ship without on-device transcription.\n` +
-      `Run "npm run fetch:asr" first.`
+    `${path.relative(app, libInPayload)} is missing: this installer would ship without on-device transcription.\n` +
+      `Run "npm run fetch:asr" and build again.`
   )
   process.exit(1)
 }
-const libDest = path.join(unpacked, "resources", "transcribe")
-rmSync(libDest, { recursive: true, force: true })
-cpSync(libSrc, libDest, { recursive: true, verbatimSymlinks: true })
-console.log(`copied vendor/transcribe/win-x64 -> resources/transcribe`)
 
 const candidates = [
   process.env.MAKENSIS,
