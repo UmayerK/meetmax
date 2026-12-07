@@ -1,0 +1,171 @@
+{
+  "name": "meetmax",
+  "productName": "Meetmax",
+  "version": "1.8.0",
+  "description": "Desktop AI meeting assistant: live transcription, hands-free answers, screenshot analysis and meeting reports.",
+  "main": "dist-electron/main.js",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Umayer Khan <umayer.k2004@gmail.com>",
+  "homepage": "https://github.com/UmayerK/meetmax",
+  "repository": "github:UmayerK/meetmax",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "dist": "vite build && electron-builder",
+    "dist:win": "vite build && node scripts/build-win-installer.mjs",
+    "dist:win:builder": "vite build && electron-builder --win",
+    "smoke:chat": "node scripts/smoke.mjs chat",
+    "smoke:listen": "node scripts/smoke.mjs listen",
+    "smoke:cloud": "node scripts/smoke.mjs cloud",
+    "fetch:asr": "node scripts/fetch-asr-native.mjs",
+    "smoke:asr": "node scripts/smoke.mjs asr"
+  },
+  "build": {
+    "appId": "io.github.umayerk.meetmax",
+    "productName": "Meetmax",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "build/tray.png",
+        "to": "tray.png"
+      },
+      {
+        "from": "../mcp",
+        "to": "mcp",
+        "filter": [
+          "**/*",
+          "!tests/**",
+          "!node_modules/**",
+          "!*.log"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "vendor/transcribe/win-${arch}",
+          "to": "transcribe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Meetmax-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "shortcutName": "Meetmax",
+      "uninstallDisplayName": "Meetmax"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon-1024.png",
+      "artifactName": "Meetmax-${version}-${arch}.${ext}",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Meetmax transcribes your meetings from the microphone.",
+        "NSAudioCaptureUsageDescription": "Meetmax can transcribe the other side of the call from system audio.",
+        "NSScreenCaptureUsageDescription": "Meetmax can analyze what is on your screen when you ask it to.",
+        "LSUIElement": true
+      },
+      "extraResources": [
+        {
+          "from": "vendor/transcribe/mac-${arch}",
+          "to": "transcribe"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon-1024.png",
+      "artifactName": "Meetmax-${version}-${arch}.${ext}",
+      "category": "Office",
+      "maintainer": "Umayer Khan <umayer.k2004@gmail.com>",
+      "extraResources": [
+        {
+          "from": "vendor/transcribe/linux-${arch}",
+          "to": "transcribe"
+        }
+      ]
+    },
+    "publish": null,
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ]
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "electron-updater": "^6.8.9",
+    "eventsource": "^4.1.1",
+    "koffi": "^2.16.3",
+    "lucide-react": "^1.47.0",
+    "openai": "^7.17.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tailwind-merge": "^2.6.0",
+    "ws": "^8.20.0",
+    "undici": "^7.29.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.6.1",
+    "electron": "^44.10.0",
+    "electron-builder": "^26.15.3",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.0",
+    "vite-plugin-electron": "^1.1.2",
+    "vitest": "^5.0.1"
+  }
+}

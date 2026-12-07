@@ -1,0 +1,10 @@
+Meetmax
+Copyright 2026 Umayer Khan
+
+This product includes code from an open-source project released under the
+Apache License, Version 2.0. See LICENSE. Copyright in those portions remains
+with their original authors.
+
+Changes: rebranded to Meetmax, auto-update disabled, local agent bridge (MCP
+server), agent pipelines, background agent jobs, screen-context answers, and
+on-device speech recognition.

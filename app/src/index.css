@@ -1,0 +1,382 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Every window is a transparent, frameless surface; the panel draws its own glass. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.92);
+  /* Bundled (offline): Inter with optical sizing, crisp at the small sizes the panel uses. */
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-feature-settings: "cv11", "ss03";
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+body[data-window="main"] #root {
+  width: max-content;
+}
+
+.glass {
+  @apply rounded-xl border border-white/15 bg-black/85 shadow-2xl backdrop-blur-xl;
+}
+
+/* ---------------------------------------------------------------- macOS look
+   One material, one accent, hairlines instead of borders. The toolbar is a capsule, the panel is a
+   translucent window with its own chrome, settings are grouped rows like System Settings. Colours are
+   Apple's dark-mode system values so nothing drifts into indigo or gradient territory. */
+:root {
+  --mac-blue: #0a84ff;
+  --mac-red: #ff453a;
+  --mac-green: #32d74b;
+  --mac-amber: #ffd60a;
+  --surface: rgba(29, 29, 31, 0.82);
+  --surface-solid: #1d1d1f;
+  --surface-raise: rgba(255, 255, 255, 0.055);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --ink: rgba(255, 255, 255, 0.92);
+  --ink-2: rgba(255, 255, 255, 0.6);
+  --ink-3: rgba(255, 255, 255, 0.36);
+}
+
+/* The floating toolbar's capsule. */
+.surface-toolbar {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid var(--hairline);
+  border-radius: 13px;
+  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* The panel and the setup window. */
+.surface-panel {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.surface-setup {
+  background: #191919;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.78);
+}
+
+/* Toolbar buttons: 26px hit area, 7px radius, no borders until you touch them. */
+.tb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
+  -webkit-app-region: no-drag;
+}
+.tb:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+.tb:active {
+  transform: scale(0.96);
+}
+.tb[data-active="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.tb-primary {
+  background: var(--mac-blue);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 11px 0 9px;
+}
+.tb-primary:hover {
+  background: #3d9bff;
+  color: #fff;
+}
+
+.tb-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--hairline);
+  flex: none;
+}
+
+/* Segmented control, the way macOS switches tabs. */
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.seg > button {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color 120ms ease, color 120ms ease;
+  -webkit-app-region: no-drag;
+}
+.seg > button:hover {
+  color: var(--ink);
+}
+.seg > button[data-active="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Traffic lights: real buttons, drawn not decorative. */
+.lights {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
+.light {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(0, 0, 0, 0.25);
+  transition: filter 120ms ease;
+}
+.light:hover {
+  filter: brightness(1.25);
+}
+.light-close {
+  background: var(--mac-red);
+}
+.light-min {
+  background: var(--mac-amber);
+}
+.light-zoom {
+  background: var(--mac-green);
+}
+
+/* System Settings style group of rows. */
+.group {
+  border-radius: 10px;
+  background: var(--surface-raise);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.row + .row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.row-hint {
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.section {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+  padding: 0 4px 6px;
+}
+
+/* Push button, macOS sizing. */
+.btn-mac {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 120ms ease, transform 80ms ease;
+  -webkit-app-region: no-drag;
+}
+.btn-mac:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.btn-mac:active {
+  transform: scale(0.98);
+}
+.btn-mac-primary {
+  background: var(--mac-blue);
+  border-color: transparent;
+  color: #fff;
+  min-width: 84px;
+}
+.btn-mac-primary:hover {
+  background: #3d9bff;
+}
+.btn-mac:disabled {
+  opacity: 0.45;
+}
+
+/* Keyboard focus: one system-blue ring, only for people using the keyboard. macOS shows the same
+   ring on text fields a click lands in; buttons keep it off until Tab reaches them. */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--mac-blue);
+  outline-offset: 2px;
+}
+.tb:focus-visible,
+.seg > button:focus-visible {
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+
+/* Motion is decoration: honour the system switch. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Without a compositor (or with Reduce Transparency on) the same layout must still read: fall back to
+   the solid window colour instead of a see-through layer nobody can blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: var(--surface-solid);
+  }
+  .surface-toolbar,
+  .surface-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --surface: var(--surface-solid);
+  }
+}
+
+
+/* Fields, like a macOS text field. */
+.field {
+  height: 28px;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  font-size: 12px;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--mac-blue);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
+}
+.field::placeholder {
+  color: var(--ink-3);
+}
+
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag,
+button,
+input,
+textarea,
+select,
+a {
+  -webkit-app-region: no-drag;
+}
+
+.selectable {
+  user-select: text;
+  cursor: text;
+}
+
+/* Thin scrollbars that stay out of the way. */
+.scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+.scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.25);
+  border-radius: 3px;
+}
+.scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Rendered assistant text. */
+.md p {
+  margin: 0 0 0.5em;
+}
+.md p:last-child {
+  margin-bottom: 0;
+}
+.md ul,
+.md ol {
+  margin: 0 0 0.5em 1.1em;
+  list-style: disc;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li {
+  margin: 0.15em 0;
+}
+.md code {
+  @apply rounded bg-white/10 px-1 py-0.5 font-mono text-[12px] text-amber-200;
+}
+.md pre {
+  @apply my-2 overflow-x-auto rounded-md border border-white/10 bg-black/60 p-3 font-mono text-[12px] leading-relaxed text-emerald-200;
+}
+.md pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.md strong {
+  @apply font-semibold text-white;
+}
+
+input[type="password"],
+input[type="text"],
+input[type="search"],
+textarea,
+select {
+  color-scheme: dark;
+}
