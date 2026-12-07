@@ -5,6 +5,9 @@ computer, and puts the answer on screen the moment a question is asked. It can a
 answer that, and it can hand the meeting to a coding agent (Claude Code, Codex, Hermes, anything that speaks
 MCP) so the agent can read the transcript, your repositories and your pull requests while the call is running.
 
+**[Download for Windows — `Meetmax-Setup-1.9.0.exe` (183 MB)](https://github.com/UmayerK/meetmax/releases/latest)**
+· Apache-2.0 · Windows, macOS and Linux · 21 MCP tools for agents
+
 ---
 
 # 1. Set up
@@ -102,7 +105,7 @@ npm run dist:win
 `npm run dist:win` does two things: electron-builder packages `app/release/win-unpacked`, then
 [NSIS](https://nsis.sourceforge.io) compiles `app/build/installer.nsi` around that folder. The payload is the
 app you just built — Electron, the speech library, the MCP server — and the output is
-`app/release/Meetmax-Setup-1.8.0.exe` (~183 MB).
+`app/release/Meetmax-Setup-1.9.0.exe` (~183 MB).
 
 It needs `makensis` (`apt install nsis`, `brew install makensis`, or the Windows NSIS installer) but **not**
 wine, so it also builds on an ARM machine, and it writes nothing outside `app/release`. The build is unsigned
@@ -110,7 +113,7 @@ and can only be *run* on Windows.
 
 `npm run dist:win:builder` is electron-builder's own NSIS target instead. It needs wine on macOS/Linux (it runs
 the installer once to create the uninstaller) and an x64 host, but it also writes the portable build,
-`Meetmax 1.8.0.exe`. `npm run dist` builds for whichever platform you are on (macOS produces dmg/zip, Linux
+`Meetmax 1.9.0.exe`. `npm run dist` builds for whichever platform you are on (macOS produces dmg/zip, Linux
 AppImage/deb).
 
 ### The speech model on first start
@@ -397,14 +400,14 @@ reachable from the network.
 Build and tests, run on Linux with Node 24 against the current commit:
 
 - TypeScript: **0 errors** across app and electron.
-- App tests: **247 tests in 23 files pass** (`npm test`).
-- UI harness (`node scripts/ui-surfaces.mjs`, real app over the DevTools protocol): **63/63 checks pass**,
+- App tests: **260 tests in 24 files pass** (`npm test`).
+- UI harness (`node scripts/ui-surfaces.mjs`, real app over the DevTools protocol): **65/65 checks pass, plus one skip**,
   one skip (Pause/Resume needs an audio-capture library this machine does not have). One of the checks loads
   the audio module the capture path uses and asserts it reports **16 kHz and posts 2048-byte stereo PCM16
   chunks**, so the fast path is proven inside the app rather than assumed.
-- MCP server: **142 tests pass, 0 fail** (`cd mcp && node --test`).
+- MCP server: **149 tests pass, 0 fail** (`cd mcp && node --test`).
 - Production build succeeds (`npm run build`).
-- End-to-end bridge check (`node scripts/bridge-smoke.mjs`): **15/15 steps** — real app booted headless, bridge
+- End-to-end bridge check (`node scripts/bridge-smoke.mjs`): **16/16 steps** — real app booted headless, bridge
   file written, HTTP calls made, MCP server spoken to over stdio, all 21 tools listed, a background submit and
   its result collected.
 - **Real agent CLIs, through Meetmax's own agent code path** (throwaway test, deleted after the run):
