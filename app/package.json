@@ -1,7 +1,7 @@
 {
   "name": "meetmax",
   "productName": "Meetmax",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Desktop AI meeting assistant: live transcription, hands-free answers, screenshot analysis and meeting reports.",
   "main": "dist-electron/main.js",
   "private": true,

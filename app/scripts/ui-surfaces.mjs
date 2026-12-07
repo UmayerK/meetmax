@@ -400,6 +400,11 @@ async function main() {
   check("idle transcript offers Start listening", await waitFor(p, `document.body.innerText.includes('Start listening')`))
   await shot(p, "06-transcript-idle")
 
+  // ---- requests tab -------------------------------------------------------
+  check("panel tabs switch to the requests list", await evaluate(p, `window.api.invoke('panel:set-tab', 'requests').then(() => true)`) === true)
+  check("empty requests tab explains itself", await waitFor(p, `document.body.innerText.includes('Nothing here yet') || document.body.innerText.includes('Open')`))
+  await shot(p, "06b-requests")
+
   // ---- the audio pipeline the capture path actually uses -------------------
   // Same URL, same page and same policy as src/lib/audio.ts, so this proves the module loads in
   // the packaged app and is not silently replaced by the slower fallback.

@@ -19,7 +19,7 @@ export interface LlmResult {
 }
 
 /** What a request is for: the caller picks the prompt, the user's model does the rest. */
-export type LlmTask = "answer" | "auto" | "suggest" | "vision" | "report"
+export type LlmTask = "answer" | "auto" | "suggest" | "vision" | "report" | "requests"
 
 interface Route {
   client: OpenAI
@@ -160,6 +160,8 @@ export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
       return 400
     case "report":
       return 1400
+    case "requests":
+      return 1200
     default:
       return 900
   }

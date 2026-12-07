@@ -19,6 +19,7 @@ import {
   type MeetingSnapshot,
   type MeetingSummary
 } from "../../shared/bridge"
+import type { LedgerView, RequestUserStatus } from "../../shared/requests"
 import type { ChatMessage, Meeting, SessionState, Settings } from "../../shared/types"
 import { AgentError, defaultExec, type AgentsStore, type AskMode, type AskResult, type Exec } from "./agents"
 import { AskJobs } from "./jobs"
@@ -45,6 +46,12 @@ export interface BridgeDeps {
   session: { state(): Pick<SessionState, "status" | "startedAt">; transcriptText(): string }
   meetings: { list(): Meeting[] }
   agents: AgentsStore
+  /** The requests ledger: what the other side asked the user to do, across meetings. */
+  requests?: {
+    view(): LedgerView
+    setStatus(id: string, status: RequestUserStatus): LedgerView | null
+    text(): string
+  }
   /** Where the questions and answers of the live conversation come from; without it snapshots carry none. */
   chat?: { getHistory(): ChatMessage[] }
   logger: Pick<Logger, "info" | "warn" | "error" | "debug">
@@ -418,6 +425,30 @@ export class AgentBridge {
         run: ({ query }) => ({ meetings: this.searchMeetings(query.get("q") ?? "", Number.parseInt(query.get("limit") ?? "", 10)) })
       },
       { method: "GET", pattern: /^\/agents$/, run: () => ({ agents: this.deps.agents.list() }) },
+      {
+        method: "GET",
+        pattern: /^\/requests$/,
+        run: () => {
+          const requests = this.deps.requests
+          if (!requests) throw new HttpError(503, "Requests tracking is not available in this build")
+          return { view: requests.view(), text: requests.text() }
+        }
+      },
+      {
+        method: "POST",
+        pattern: /^\/requests\/([^/]+)\/status$/,
+        run: ({ params, body }) => {
+          const requests = this.deps.requests
+          if (!requests) throw new HttpError(503, "Requests tracking is not available in this build")
+          const status = object(body).status
+          if (status !== "open" && status !== "done" && status !== "dropped") {
+            throw new HttpError(400, "status must be open, done or dropped")
+          }
+          const view = requests.setStatus(String(params[0]), status)
+          if (!view) throw new HttpError(404, "Unknown request")
+          return { view, text: requests.text() }
+        }
+      },
       {
         method: "GET",
         pattern: /^\/repo\/digest$/,

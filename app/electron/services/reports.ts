@@ -7,6 +7,8 @@ interface Deps {
   llm: Llm
   meetings: MeetingStore
   settings: SettingsStore
+  /** Called once a report lands (or fails), so the requests ledger can fold the meeting in. */
+  onGenerated?: (meeting: Meeting) => void
 }
 
 const SECTIONS = {
@@ -68,7 +70,9 @@ export class ReportGenerator {
       console.error("[reports] generation failed:", err)
       this.deps.meetings.save({ ...meeting, status: "failed" })
     }
-    return this.deps.meetings.get(meetingId)
+    const saved = this.deps.meetings.get(meetingId)
+    if (saved) this.deps.onGenerated?.(saved)
+    return saved
   }
 }
 

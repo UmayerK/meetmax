@@ -8,6 +8,7 @@ import { AgentBridge, resolveMcpServer, type BridgeDeps } from "../electron/serv
 import { SettingsStore } from "../electron/services/settings"
 import { BRIDGE_TOKEN_BYTES, DEFAULT_BRIDGE_PORT, mcpConfigSnippet } from "../shared/bridge"
 import { DEFAULT_PROMPT, type ChatMessage, type Meeting } from "../shared/types"
+import type { LedgerView, RequestEntry, RequestUserStatus } from "../shared/requests"
 
 const dirs: string[] = []
 const bridges: AgentBridge[] = []
@@ -94,6 +95,40 @@ async function rig(opts: { start?: boolean; exec?: Exec } = {}): Promise<Rig> {
   const agents = new AgentsStore(path.join(dir, "agents.json"))
   const file = path.join(dir, ".meetmax", "bridge.json")
   const log = (level: string) => (scope: string, message: string) => void logs.push(`${level} [${scope}] ${message}`)
+  const ledgerItems: RequestEntry[] = [
+    {
+      id: "req_seed",
+      text: "Push the billing fix",
+      quote: "can you push the billing fix",
+      timestamp: "01:00",
+      due: "Friday",
+      status: "open",
+      firstMeetingId: "m1",
+      firstAt: 0,
+      lastMeetingId: "m1",
+      lastAt: 0,
+      meetingIds: ["m1"],
+      userStatus: null,
+      history: []
+    }
+  ]
+  const requests = {
+    view: (): LedgerView => ({
+      updatedAt: 0,
+      open: ledgerItems.filter((i) => i.status === "open"),
+      done: ledgerItems.filter((i) => i.status === "done"),
+      dropped: ledgerItems.filter((i) => i.status === "dropped"),
+      meetings: []
+    }),
+    setStatus: (id: string, status: RequestUserStatus): LedgerView | null => {
+      const item = ledgerItems.find((i) => i.id === id)
+      if (!item) return null
+      item.status = status
+      item.userStatus = status
+      return requests.view()
+    },
+    text: () => "Open requests (1)\n- [req_seed] Push the billing fix — due: Friday"
+  }
   const deps: BridgeDeps = {
     settings: { get: () => ({ ...settings, prompts: [DEFAULT_PROMPT, NOTE_PROMPT], activePromptId: "interview" }) },
     session: { state: () => ({ status: session.status, startedAt: session.startedAt }), transcriptText: () => session.text },
@@ -105,6 +140,7 @@ async function rig(opts: { start?: boolean; exec?: Exec } = {}): Promise<Rig> {
     pid: 4242,
     file,
     mirrorFile: path.join(dir, "userData", "bridge.json"),
+    requests,
     exec
   }
   const bridge = new AgentBridge(deps)
@@ -817,5 +853,27 @@ describe("AgentBridge repo digest", () => {
     expect(res.status).toBe(200)
     const body = res.json as { text: string }
     expect(body.text).toContain("Repository:")
+  })
+})
+
+describe("requests routes", () => {
+  it("lists the ledger for agents, as data and as text", async () => {
+    const r = await rig()
+    const res = await call(r, "GET", "/requests")
+    expect(res.status).toBe(200)
+    const body = res.json as { view: LedgerView; text: string }
+    expect(body.view.open[0].text).toBe("Push the billing fix")
+    expect(body.view.open[0].due).toBe("Friday")
+    expect(body.text).toContain("req_seed")
+  })
+
+  it("marks a request done, and refuses bad input or unknown ids", async () => {
+    const r = await rig()
+    const done = await call(r, "POST", "/requests/req_seed/status", { status: "done" })
+    expect(done.status).toBe(200)
+    expect((done.json as { view: LedgerView }).view.done.map((i) => i.id)).toEqual(["req_seed"])
+    expect((done.json as { view: LedgerView }).view.open).toHaveLength(0)
+    expect((await call(r, "POST", "/requests/req_seed/status", { status: "maybe" })).status).toBe(400)
+    expect((await call(r, "POST", "/requests/nope/status", { status: "done" })).status).toBe(404)
   })
 })

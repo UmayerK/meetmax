@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { after, before, describe, test } from "node:test"
@@ -86,7 +86,9 @@ describe("handleMessage", () => {
     assert.equal(res.jsonrpc, "2.0")
     assert.equal(res.id, "init-1")
     assert.deepEqual(res.result.capabilities, { tools: { listChanged: false } })
-    assert.deepEqual(res.result.serverInfo, { name: "meetmax", version: "1.8.0" })
+    // The server reports the app version (SERVER_VERSION in server.mjs tracks app/package.json).
+    const pkg = JSON.parse(readFileSync(new URL("../../app/package.json", import.meta.url), "utf8"))
+    assert.deepEqual(res.result.serverInfo, { name: "meetmax", version: pkg.version })
     assert.equal(typeof res.result.instructions, "string")
     assert.ok(res.result.instructions.length > 20)
   })

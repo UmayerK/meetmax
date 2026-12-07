@@ -12,6 +12,7 @@ import type { OwnKeyService } from "../services/ownKey"
 import type { Logger } from "../services/logger"
 import type { MeetingStore } from "../services/meetings"
 import type { ReportGenerator } from "../services/reports"
+import type { RequestTracker } from "../services/requests"
 import type { RecordingSession } from "../services/session"
 import type { SettingsStore } from "../services/settings"
 import type { SuggestionService } from "../services/suggestions"
@@ -29,6 +30,7 @@ export interface IpcDeps {
   suggestions: SuggestionService
   meetings: MeetingStore
   reports: ReportGenerator
+  requests: RequestTracker
   logger: Logger
   cloud: CloudSync
   plan: PlanService
@@ -70,7 +72,7 @@ export function openOwnKeyForm(windows: WindowManager): void {
 }
 
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -230,6 +232,19 @@ export function registerIpc(deps: IpcDeps): void {
     return bridge.askAgent(agentId(input.agentId), input.prompt)
   })
   agents.on("changed", () => windows.broadcast("agents:changed", undefined))
+
+  // What the other side asked for, across meetings.
+  handle("requests:view", () => requests.view())
+  handle("requests:set-status", (_e, id, status) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid request id")
+    if (status !== "open" && status !== "done" && status !== "dropped") throw new Error("Invalid status")
+    return requests.setStatus(id, status)
+  })
+  handle("requests:remove", (_e, id) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid request id")
+    return requests.remove(id)
+  })
+  requests.on("changed", (view) => windows.broadcast("requests:changed", view))
 
   /** The panel is wider while the suggestions rail shows (during a session, setting on). */
   const fitPanel = () => windows.setPanelExtra(suggestionsVisible(settings.get(), session.state().status) ? SUGGESTIONS_WIDTH : 0)

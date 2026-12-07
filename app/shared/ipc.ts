@@ -2,6 +2,7 @@
 // The preload only forwards channels listed here; the renderer gets full typing.
 
 import type { AgentInput, AgentRecord, AgentTestResult, BridgeConfigSnippet, BridgeJob, BridgeStatus } from "./bridge"
+import type { LedgerView, RequestUserStatus } from "./requests"
 import type { CloudState } from "./cloud"
 import type {
   ChatChunk,
@@ -26,6 +27,12 @@ import type {
 export interface InvokeMap {
   "settings:get": () => SettingsView
   "settings:update": (patch: Partial<Settings>) => SettingsView
+
+  "requests:view": () => LedgerView
+  /** Mark a request open/done/dropped by hand; null when the id is unknown. */
+  "requests:set-status": (id: string, status: RequestUserStatus) => LedgerView | null
+  /** Remove a request the user says was never real. */
+  "requests:remove": (id: string) => LedgerView | null
 
   "windows:state": () => WindowsState
   "windows:show": (kind: WindowKind) => void
@@ -140,6 +147,8 @@ export interface EventMap {
   /** The tray asked for the own-key form. */
   "ownkey:open": undefined
   "agents:changed": undefined
+  /** The requests ledger changed (a meeting was folded in, or the user edited it). */
+  "requests:changed": LedgerView
 }
 
 export type InvokeChannel = keyof InvokeMap
@@ -214,7 +223,10 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "agents:remove",
   "agents:test",
   "agents:push-now",
-  "agents:ask"
+  "agents:ask",
+  "requests:view",
+  "requests:set-status",
+  "requests:remove"
 ]
 
 export const EVENT_CHANNELS: EventChannel[] = [
@@ -234,7 +246,8 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "plan:state",
   "update:state",
   "ownkey:open",
-  "agents:changed"
+  "agents:changed",
+  "requests:changed"
 ]
 
 /** Shape exposed on `window.api` by the preload script. */

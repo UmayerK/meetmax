@@ -28,6 +28,7 @@ import { useEvent, useSessionState, useSettings, useSuggestions } from "@/lib/ho
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
+import { RequestsTab } from "./RequestsTab"
 import { Button } from "@/components/ui/button"
 import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
@@ -91,6 +92,9 @@ export function PanelWindow() {
               {t("Transcript")}
               {session.status === "recording" && <span className="ml-1.5 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-[var(--mac-red)] align-middle" />}
             </button>
+            <button type="button" data-active={tab === "requests"} onClick={() => choose("requests")}>
+              {t("Requests")}
+            </button>
             <button type="button" data-active={tab === "settings"} onClick={() => choose("settings")}>
               {t("Settings")}
             </button>
@@ -151,6 +155,7 @@ export function PanelWindow() {
                 onSuggestions={(on) => void update({ suggestions: on })}
               />
             </div>
+            {tab === "requests" && <RequestsTab />}
             {tab === "settings" && settings && <SettingsTab settings={settings} update={update} />}
           </div>
         </div>
@@ -905,6 +910,9 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             )}
             <SettingRow label={t("Keep meetings on this computer")} hint={t("Everything stays local: transcripts and notes are files you own.")}>
               <Toggle checked={settings.keepMeetingsLocal} onChange={(on) => void update({ keepMeetingsLocal: on })} label={t("Keep meetings on this computer")} />
+            </SettingRow>
+            <SettingRow label={t("Track requests")} hint={t("After each meeting, notes what the other person asked you to do and keeps the list across meetings.")}>
+              <Toggle checked={settings.requestTracking} onChange={(on) => void update({ requestTracking: on })} label={t("Track requests")} />
             </SettingRow>
             <SettingRow label={t("Stealth mode")} hint={t("Hidden from screen sharing, recordings and screenshots.")}>
               <Toggle checked={settings.stealth} onChange={(on) => void update({ stealth: on })} label={t("Stealth mode")} />

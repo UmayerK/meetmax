@@ -13,6 +13,7 @@ import { CloudSync } from "./services/cloud"
 import { Llm } from "./services/llm"
 import { MeetingStore } from "./services/meetings"
 import { ReportGenerator } from "./services/reports"
+import { RequestTracker } from "./services/requests"
 import { RecordingSession } from "./services/session"
 import { AsrModel } from "./services/asrModel"
 import { RefineModels } from "./services/refine"
@@ -62,7 +63,8 @@ function bootstrap(): void {
   const box = keychainBox(safeStorage)
   const llm = new Llm(settings, box)
   const meetings = new MeetingStore(path.join(userData, "meetings.json"))
-  const reports = new ReportGenerator({ llm, meetings, settings })
+  const requests = new RequestTracker({ llm, meetings, settings, file: path.join(userData, "requests.json") })
+  const reports = new ReportGenerator({ llm, meetings, settings, onGenerated: (meeting) => void requests.extractForMeeting(meeting.id) })
   const modelDir = process.env.MEETMAX_MODEL_DIR || path.join(userData, "models")
   const asrModel = new AsrModel(modelDir)
   // The second pass: a more accurate model writes each finished utterance again (refine.ts).
@@ -99,6 +101,8 @@ function bootstrap(): void {
         logger.warn("session", `could not save the transcript file: ${(err as Error).message}`)
       }
       shareFinishedMeeting(meeting)
+      // The ledger catches up on startup too; this covers the meeting that just ended.
+      void requests.extractForMeeting(meeting.id)
     },
     // Discard keeps nothing, including the minute-by-minute copy.
     onDiscarded: () => autosave.discard()
@@ -134,7 +138,8 @@ function bootstrap(): void {
     version: app.getVersion(),
     pid: process.pid,
     file: process.env.MEETMAX_BRIDGE_FILE || path.join(os.homedir(), ".meetmax", BRIDGE_FILE),
-    mirrorFile: path.join(userData, BRIDGE_FILE)
+    mirrorFile: path.join(userData, BRIDGE_FILE),
+    requests
   })
   settings.setBridgeStatusSource(() => bridge.status())
   // Every finished meeting lands in the memory file of each agent set to auto-share, before the next one starts.
@@ -178,7 +183,7 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
     instrument({ logger, settings, session, chat, windows })
     // Warm the model endpoint while the app settles, so the first question is not also the first handshake.
     chat.warmProvider()
@@ -193,6 +198,8 @@ function bootstrap(): void {
     }
     // A meeting left mid-report by a crash or a quit would sit on "processing" forever.
     void reports.resumeUnfinished()
+    // Meetings saved before the ledger existed (or while tracking was off) join the tally.
+    void requests.resumeUnfinished()
     // Reconnect to the linked account, if any. Never blocks startup.
     void cloud.start().catch((err) => logger.warn("cloud", "start failed", err))
     if (!process.env.MEETMAX_SMOKE) plan.start()

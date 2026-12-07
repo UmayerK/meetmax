@@ -9,7 +9,7 @@ import { DEFAULT_BRIDGE_PORT, type BridgeStatus } from "./bridge"
 export type WindowKind = "main" | "chat" | "welcome"
 
 /** Tabs of the attached panel (window kind "chat"). */
-export type PanelTab = "answers" | "transcript" | "settings"
+export type PanelTab = "answers" | "transcript" | "requests" | "settings"
 
 export type LanguageCode = "en" | "ar" | "bg" | "zh" | "hr" | "cs" | "da" | "nl" | "et" | "fi" | "fr" | "de" | "hi" | "hu" | "it" | "ja" | "ko" | "no" | "pl" | "pt" | "ro" | "ru" | "sk" | "es" | "sv" | "tr" | "uk" | "vi"
 
@@ -199,6 +199,11 @@ export interface Settings {
    * to the account (only the .txt in Documents/Meetmax). Answers the user asks for still go to the AI. Not synced.
    */
   keepMeetingsLocal: boolean
+  /**
+   * After each meeting, one more AI pass extracts what the other person asked the user to do and keeps
+   * a running tally across meetings (the Requests tab and the agents' requests tools). Off: no pass runs.
+   */
+  requestTracking: boolean
   stealth: boolean
   autoLaunch: boolean
   prompts: Prompt[]
@@ -317,6 +322,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Off until turned on (the button left of the panel's close button), so a session can be a plain transcript.
   suggestions: false,
   keepMeetingsLocal: false,
+  requestTracking: true,
   stealth: true,
   autoLaunch: false,
   prompts: [DEFAULT_PROMPT],

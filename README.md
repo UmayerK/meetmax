@@ -160,12 +160,18 @@ reads at start.
 
 ### The panel
 
-Three tabs at the top:
+Four tabs at the top:
 
 - **Answers** — the answer to whatever was asked, the recent answers, the suggestions, and one-click asks:
   **What should I say?**, **Questions to ask**, **Recap so far**. There is a chat box for typing your own
   question at any time.
 - **Transcript** — the live transcript, with you and the other side separated. You can type a note into it.
+- **Requests** — the running tally of what the other person in your meetings asked you to do. After each
+  meeting, one more AI pass reads the transcript, adds new asks, notices repeats and changed deadlines, and
+  marks what the meeting says is finished. Each item keeps the exact quote and the meeting it came from, and
+  the "By meeting" section is the week-over-week view. Agents see the same list through the MCP tools
+  `meetmax_requests` and `meetmax_request_status`. Turn it off with **Track requests** in Settings; meetings
+  kept with **Keep meetings on this computer** never take the pass.
 - **Settings** — described below.
 
 ### Settings worth knowing
@@ -310,7 +316,7 @@ cd mcp
 node cli.mjs doctor              # check the bridge, tools, repos, git/gh and installed agents
 node cli.mjs print-config codex  # print the snippet for one agent
 node cli.mjs install claude-code # print the install command (add --run to execute it)
-node cli.mjs tools               # list the 19 tools
+node cli.mjs tools               # list the 21 tools
 ```
 
 ### Connect your repositories
@@ -329,7 +335,7 @@ For pull requests, either the GitHub CLI (`gh auth login`) or `GITHUB_TOKEN`/`GH
 
 ### What the agent can do
 
-19 tools: `meetmax_meeting_context`, `_search`, `_save`, `_push_all`; `meetmax_agent_list`, `_ask`,
+21 tools: `meetmax_meeting_context`, `_search`, `_save`, `_push_all`; `meetmax_requests`, `meetmax_request_status`; `meetmax_agent_list`, `_ask`,
 `_submit`, `_result`, `_share_note`; `meetmax_repo_list`, `_read`, `_search`, `_git_log`, `_git_blame`,
 `_status`, `_digest`; `meetmax_pr_list`, `_show`, `_author`.
 
@@ -399,7 +405,7 @@ Build and tests, run on Linux with Node 24 against the current commit:
 - MCP server: **142 tests pass, 0 fail** (`cd mcp && node --test`).
 - Production build succeeds (`npm run build`).
 - End-to-end bridge check (`node scripts/bridge-smoke.mjs`): **15/15 steps** — real app booted headless, bridge
-  file written, HTTP calls made, MCP server spoken to over stdio, all 19 tools listed, a background submit and
+  file written, HTTP calls made, MCP server spoken to over stdio, all 21 tools listed, a background submit and
   its result collected.
 - **Real agent CLIs, through Meetmax's own agent code path** (throwaway test, deleted after the run):
   - Claude Code 2.1.337, one-shot: **2.8 s** with `--strict-mcp-config`; 8.5–10.5 s without it, which is the

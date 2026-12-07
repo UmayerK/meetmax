@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Captions, Check, EyeOff, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
+import { Camera, Captions, Check, EyeOff, ListChecks, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
@@ -166,6 +166,16 @@ export function MainWindow() {
           aria-label={t("Analyze screen")}
         >
           <Camera className="h-[15px] w-[15px]" />
+        </button>
+        <button
+          type="button"
+          className="tb"
+          data-active={showing("requests")}
+          onClick={() => api.invoke("panel:toggle", "requests")}
+          title={t("Requests: what your boss and counterparts asked for")}
+          aria-label={t("Requests")}
+        >
+          <ListChecks className="h-[15px] w-[15px]" />
         </button>
         <button
           type="button"

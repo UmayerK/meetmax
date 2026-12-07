@@ -185,11 +185,16 @@ try {
     const text = (id) => res(id)?.content?.[0]?.text ?? ""
     const tools = res(2)?.tools ?? []
     step("mcp initialize", res(1)?.serverInfo?.name === "meetmax", JSON.stringify(res(1)?.serverInfo))
-    step("mcp tools/list", tools.length >= 10, `${tools.length} tools: ${tools.map((t) => t.name).join(", ")}`)
+    step("mcp tools/list", tools.length >= 21, `${tools.length} tools: ${tools.map((t) => t.name).join(", ")}`)
     const ctxText = text(3)
     step("mcp meetmax_meeting_context", ctxText.length > 0, ctxText.slice(0, 160).replace(/\n/g, " | "))
     const askText = text(4)
     step("mcp meetmax_agent_ask", /ECHO: through the mcp server/.test(askText), askText.slice(0, 120))
+    const reqs = await rpc(mcp, [
+      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "meetmax_requests", arguments: {} } }
+    ])
+    const reqText = reqs[0]?.result?.content?.[0]?.text ?? ""
+    step("mcp meetmax_requests", reqText.length > 0, reqText.slice(0, 160).replace(/\n/g, " | "))
     const listText = text(5)
     step("mcp meetmax_agent_list", listText.includes("Echo agent") && listText.includes("Claude Code"), listText.slice(0, 160).replace(/\n/g, " | "))
     const submitted = await rpc(mcp, [

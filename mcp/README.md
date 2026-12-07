@@ -61,6 +61,8 @@ Meeting
 - `meetmax_meeting_search` — find past meetings by words in their title or transcript.
 - `meetmax_meeting_save` — write the meeting into an agent's memory file.
 - `meetmax_meeting_push_all` — push the meeting to every agent that has auto-share on.
+- `meetmax_requests` — the running tally of what the boss or counterpart asked the user to do, with deadlines and a per-meeting trail.
+- `meetmax_request_status` — mark a request done, open again or dropped, so the tally stays honest.
 
 Agents
 - `meetmax_agent_list` — the agents connected in Meetmax.
