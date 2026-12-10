@@ -12,7 +12,20 @@ function tmpFile(): string {
   return path.join(dir, "settings.json")
 }
 afterEach(() => {
-  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
+  for (const d of dirs.splice(0)) {
+    // Windows keeps a directory alive while any handle inside it is still open, so a
+    // stream that ended microseconds ago can still fail the removal with ENOTEMPTY.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        fs.rmSync(d, { recursive: true, force: true })
+        break
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code
+        if (attempt === 4 || (code !== "ENOTEMPTY" && code !== "EPERM" && code !== "EBUSY")) break
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+      }
+    }
+  }
 })
 
 describe("SettingsStore", () => {
@@ -172,6 +185,9 @@ describe("logger", () => {
     expect(redact("Authorization: Bearer meetmax_v1_7Qm3xLk9pZ2vT8nR4wYb6Hd1Fs5Ja0Ce")).not.toContain("Ja0Ce")
     expect(redact("key=sk-or-v1-0123456789abcdef01234567")).toBe("key=sk-or-v1-01…")
     expect(redact("nothing secret here")).toBe("nothing secret here")
+    // Release the handle before the afterEach removal: Windows cannot delete a directory
+    // that still has an open file inside it.
+    logger.close()
   })
 })
 

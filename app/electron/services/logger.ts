@@ -59,15 +59,52 @@ export class Logger {
     }
   }
 
+  /** Closes the log file and releases the handle. Safe to call twice, and on quit. */
+  close(): void {
+    const stream = this.stream
+    this.stream = null
+    if (!stream) return
+    try {
+      stream.end()
+    } catch {
+      /* already gone */
+    }
+  }
+
+  /**
+   * Rotate, then reopen.
+   *
+   * The rename has to wait for the old stream's `close` event: on Windows an open
+   * handle keeps the file locked, so `renameSync` on a handle that `end()` has not
+   * finished releasing fails with EPERM/EBUSY and rotation is silently skipped.
+   */
   private reopen(): void {
-    this.stream?.end()
+    const stream = this.stream
     this.stream = null
     this.bytes = 0
-    this.rotateIfNeeded(true)
+    const finish = (): void => {
+      this.rotateIfNeeded(true)
+      try {
+        this.stream = fs.createWriteStream(this.file, { flags: "a" })
+      } catch {
+        /* keep running without a log file */
+      }
+    }
+    if (!stream) {
+      finish()
+      return
+    }
+    let done = false
+    const once = (): void => {
+      if (done) return
+      done = true
+      finish()
+    }
+    stream.once("close", once)
     try {
-      this.stream = fs.createWriteStream(this.file, { flags: "a" })
+      stream.end()
     } catch {
-      /* keep running without a log file */
+      once()
     }
   }
 

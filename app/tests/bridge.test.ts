@@ -813,13 +813,17 @@ describe("settings for the bridge", () => {
 
 describe("MCP config helpers", () => {
   it("finds mcp/server.mjs next to the app folder, or in resources, and falls back to a guess", () => {
-    const appPath = path.join("/opt", "meetmax", "app")
-    const dev = path.join("/opt", "meetmax", "mcp", "server.mjs")
-    const packaged = path.join("/res", "mcp", "server.mjs")
+    // Absolute roots, so the resolver's path.resolve() lands on the same strings on
+    // Windows as on POSIX (a bare "/opt/..." becomes "\opt\..." there and never matches).
+    const root = path.resolve("opt", "meetmax")
+    const appPath = path.join(root, "app")
+    const dev = path.join(root, "mcp", "server.mjs")
+    const resRoot = path.resolve("res")
+    const packaged = path.join(resRoot, "mcp", "server.mjs")
     expect(resolveMcpServer(appPath, undefined, (f) => f === dev)).toEqual({ path: dev, guess: dev })
-    expect(resolveMcpServer(appPath, "/res", (f) => f === packaged)).toEqual({ path: packaged, guess: dev })
-    expect(resolveMcpServer(appPath, "/res", () => true).path).toBe(dev)
-    expect(resolveMcpServer(appPath, "/res", () => false)).toEqual({ path: null, guess: dev })
+    expect(resolveMcpServer(appPath, resRoot, (f) => f === packaged)).toEqual({ path: packaged, guess: dev })
+    expect(resolveMcpServer(appPath, resRoot, () => true).path).toBe(dev)
+    expect(resolveMcpServer(appPath, resRoot, () => false)).toEqual({ path: null, guess: dev })
   })
 
   it("writes each client's config format and never contains a token", () => {

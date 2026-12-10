@@ -283,6 +283,7 @@ function bootstrap(): void {
   app.on("will-quit", () => {
     logger.info("app", "quitting")
     warm.close()
+    logger.close()
     shortcuts.unregister()
     void bridge.stop()
     // Quitting mid-session saves it like Finish: the meeting and its .txt now, the report on the next start
