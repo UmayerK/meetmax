@@ -76,7 +76,9 @@ Section "Install"
   Pop $0
   Sleep 600
 
-  File /r "${SRC}/*"
+  ; A forward slash before the wildcard ("dir/*") makes makensis report "no files found"
+  ; on Windows even when the directory is full; the canonical form is a backslash.
+  File /r "${SRC}\*"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 

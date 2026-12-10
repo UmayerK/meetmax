@@ -50,6 +50,12 @@ export interface InvokeMap {
   "windows:drag": (step: { phase: "start" | "move" | "end"; dx: number; dy: number }) => void
   /** Show the last saved transcript (.txt) in the file manager, or the transcripts folder when there is none. */
   "transcripts:reveal": () => void
+  /**
+   * Close every window but keep running: a live meeting must not end because the panes were
+   * closed. The tray (and relaunching the app) brings them back.
+   */
+  "app:sleep": () => void
+  /** Really exit the app. Only the tray menu and the macOS menu use this. */
   "app:quit": () => void
   /** Reveal the log file in the OS file manager. */
   "app:open-logs": () => void
@@ -179,6 +185,7 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "windows:fit",
   "windows:drag",
   "transcripts:reveal",
+  "app:sleep",
   "app:quit",
   "app:open-logs",
   "app:log",

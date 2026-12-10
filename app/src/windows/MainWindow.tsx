@@ -202,9 +202,9 @@ export function MainWindow() {
         <button
           type="button"
           className="tb hover:bg-[var(--mac-red)]/20 hover:text-[var(--mac-red)]"
-          onClick={() => api.invoke("app:quit")}
-          title={t("Quit Meetmax")}
-          aria-label={t("Quit Meetmax")}
+          onClick={() => api.invoke("app:sleep")}
+          title={t("Close the windows. The meeting keeps recording.")}
+          aria-label={t("Close the windows")}
         >
           <Power className="h-[15px] w-[15px]" />
         </button>

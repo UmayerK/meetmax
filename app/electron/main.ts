@@ -277,8 +277,10 @@ function bootstrap(): void {
     if (BrowserWindow.getAllWindows().length === 0) windows.createMain()
     else windows.centerMain()
   })
+  // Closing or hiding every pane does not end the app: a meeting may still be recording and
+  // the tray is the only way back. Quit lives in the tray menu (and the macOS app menu).
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit()
+    /* stay running in the tray */
   })
   app.on("will-quit", () => {
     logger.info("app", "quitting")

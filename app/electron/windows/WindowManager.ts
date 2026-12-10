@@ -321,7 +321,9 @@ export class WindowManager extends EventEmitter {
       resizable: spec.resizable,
       movable: kind === "main" || spec.decorated,
       focusable: spec.focusable,
-      skipTaskbar: kind !== "welcome",
+      // Invisible in the taskbar: Meetmax lives in the tray and the toolbar. Applies to every
+      // kind, including the setup window, which the tray can always reopen.
+      skipTaskbar: true,
       acceptFirstMouse: true,
       autoHideMenuBar: true,
       webPreferences: {

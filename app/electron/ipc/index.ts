@@ -101,6 +101,9 @@ export function registerIpc(deps: IpcDeps): void {
     windows.dragMain(step.phase, step.dx, step.dy)
   })
   handle("transcripts:reveal", () => transcripts.reveal())
+  // The toolbar's power button closes every window without ending the meeting: the session
+  // keeps recording and the tray keeps the app alive, so relaunching restores the panes.
+  handle("app:sleep", () => windows.hideAll())
   handle("app:quit", () => app.quit())
   handle("app:open-logs", () => {
     shell.showItemInFolder(logger.file)
