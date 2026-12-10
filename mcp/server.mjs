@@ -17,7 +17,32 @@ const INSTRUCTIONS =
   "If a tool says Meetmax is not running, ask the user to open it and turn on Settings → Agents."
 
 const here = dirname(fileURLToPath(import.meta.url))
-const execFileAsync = promisify(execFile)
+
+/**
+ * The exec contract every tool relies on: never rejects, always resolves with a
+ * numeric `code` (0 on success, 127 when the binary is missing, 1 otherwise).
+ *
+ * `promisify(execFile)` does not satisfy it: on success it resolves `{stdout,
+ * stderr}` with no `code` at all, so `res.code !== 0` is true for a git command
+ * that worked, and every git/gh tool reported "unknown error". Found on the
+ * Windows QA run against the packaged server; unit tests inject their own exec
+ * and never exercised this path.
+ */
+function execFileAsync(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, opts, (err, stdout, stderr) => {
+      if (!err) return resolve({ stdout: stdout ?? "", stderr: stderr ?? "", code: 0 })
+      if (err.code === "ENOENT") {
+        return resolve({ stdout: "", stderr: `${cmd}: command not found`, code: 127 })
+      }
+      resolve({
+        stdout: stdout ?? "",
+        stderr: stderr || err.message,
+        code: typeof err.code === "number" ? err.code : 1
+      })
+    })
+  })
+}
 
 function log(...parts) {
   process.stderr.write(`[meetmax-mcp] ${parts.join(" ")}\n`)
