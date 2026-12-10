@@ -125,9 +125,12 @@ const env = {
   MEETMAX_BRIDGE_FILE: bridgeFile,
   ELECTRON_ENABLE_LOGGING: "1"
 }
-const launch = process.env.DISPLAY || process.env.WAYLAND_DISPLAY
-  ? spawn(electronBin, [".", "--no-sandbox"], { cwd: root, env })
-  : spawn("xvfb-run", ["-a", electronBin, ".", "--no-sandbox"], { cwd: root, env })
+// On Windows there is always a desktop to draw on; xvfb-run only exists on Linux and
+// spawning it there fails with ENOENT, which made this gate unreachable on his PC.
+const needsXvfb = process.platform !== "win32" && !(process.env.DISPLAY || process.env.WAYLAND_DISPLAY)
+const launch = needsXvfb
+  ? spawn("xvfb-run", ["-a", electronBin, ".", "--no-sandbox"], { cwd: root, env })
+  : spawn(electronBin, [".", "--no-sandbox"], { cwd: root, env })
 
 let mcp
 try {
