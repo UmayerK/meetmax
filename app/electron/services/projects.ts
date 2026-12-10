@@ -70,6 +70,8 @@ export class ProjectStore extends EventEmitter {
   private readonly dir: string
   /** Meetings whose digest pass is running or finished this session. */
   private readonly busy = new Set<string>()
+  /** One in-flight pipeline per project, so concurrent meetings never fold into a stale copy. */
+  private readonly chains = new Map<string, Promise<unknown>>()
 
   constructor(private readonly deps: Deps) {
     super()
@@ -227,13 +229,17 @@ export class ProjectStore extends EventEmitter {
     const project = this.projectForMeeting(meeting)
     if (!project) return null
     this.busy.add(meetingId)
+    const run = async (): Promise<ProcessResult | null> => {
     try {
       // Bind the meeting to the project it was filed under, so the link survives later switching.
       if (!meeting.projectId) this.deps.meetings.save({ ...meeting, projectId: project.id }, true)
 
       const digest = await this.digest(meeting, project)
       if (!digest) return null
-      const { project: next, changes } = applyDigest(project, digest, newId)
+      // Another meeting may have finished while the model was answering; fold into what is on
+      // disk now, not into the copy this call read before the await.
+      const current = this.get(project.id) ?? project
+      const { project: next, changes } = applyDigest(current, digest, newId)
       next.stats.hours = Math.round(((project.stats.hours || 0) + Math.max(0, meeting.duration) / 3_600_000) * 100) / 100
       next.brief = await this.foldBrief(next, digest)
       this.replace(next)
@@ -248,6 +254,11 @@ export class ProjectStore extends EventEmitter {
     } finally {
       this.busy.delete(meetingId)
     }
+    }
+    const previous = this.chains.get(project.id) ?? Promise.resolve()
+    const chained = previous.then(run, run)
+    this.chains.set(project.id, chained.catch(() => null))
+    return chained
   }
 
   /** Meetings completed before projects existed, or while a project was not chosen yet. */
