@@ -14,6 +14,7 @@ import { Llm } from "./services/llm"
 import { MeetingStore } from "./services/meetings"
 import { ReportGenerator } from "./services/reports"
 import { RequestTracker } from "./services/requests"
+import { ProjectStore } from "./services/projects"
 import { RecordingSession } from "./services/session"
 import { AsrModel } from "./services/asrModel"
 import { RefineModels } from "./services/refine"
@@ -64,7 +65,18 @@ function bootstrap(): void {
   const llm = new Llm(settings, box)
   const meetings = new MeetingStore(path.join(userData, "meetings.json"))
   const requests = new RequestTracker({ llm, meetings, settings, file: path.join(userData, "requests.json") })
-  const reports = new ReportGenerator({ llm, meetings, settings, onGenerated: (meeting) => void requests.extractForMeeting(meeting.id) })
+  // Projects own long-term memory: one per thread of work, fed by a digest of each finished meeting.
+  // The old global ledger still runs (its tab is gone but its history is migrated on first start).
+  const projects = new ProjectStore({ llm, meetings, settings, dir: userData })
+  const reports = new ReportGenerator({
+    llm,
+    meetings,
+    settings,
+    onGenerated: (meeting) => {
+      void requests.extractForMeeting(meeting.id)
+      void projects.processMeeting(meeting.id)
+    }
+  })
   const modelDir = process.env.MEETMAX_MODEL_DIR || path.join(userData, "models")
   const asrModel = new AsrModel(modelDir)
   // The second pass: a more accurate model writes each finished utterance again (refine.ts).
@@ -90,6 +102,7 @@ function bootstrap(): void {
     meetings,
     reports,
     asrModel,
+    projectId: () => projects.activeId(),
     refine: (language) => refineModels.forLanguage(language),
     // On-device only: the cloud speech service went with the relay, and the model ships with the app.
     cloudTranscription: () => false,
@@ -103,6 +116,8 @@ function bootstrap(): void {
       shareFinishedMeeting(meeting)
       // The ledger catches up on startup too; this covers the meeting that just ended.
       void requests.extractForMeeting(meeting.id)
+      // And the project's memory: digest the transcript, fold it into the rolling state line.
+      void projects.processMeeting(meeting.id)
     },
     // Discard keeps nothing, including the minute-by-minute copy.
     onDiscarded: () => autosave.discard()
@@ -121,7 +136,15 @@ function bootstrap(): void {
     session,
     capture: captureScreen,
     hideForCapture: () => windows.hideForCapture(),
-    canAutoAnswer: () => autoAnswerAllowed(plan.getState())
+    canAutoAnswer: () => autoAnswerAllowed(plan.getState()),
+    // What the current project already knows, bounded and picked for what is being discussed.
+    projectContext: (focus) => {
+      try {
+        return projects.contextFor(projects.activeId(), focus)
+      } catch {
+        return ""
+      }
+    }
   })
   const suggestions = new SuggestionService({ settings, llm, session, chat })
   // MCP clients find the bridge through ~/.meetmax/bridge.json; a copy stays in the app's own data folder.
@@ -183,7 +206,7 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
     instrument({ logger, settings, session, chat, windows })
     // Warm the model endpoint while the app settles, so the first question is not also the first handshake.
     chat.warmProvider()
@@ -200,6 +223,12 @@ function bootstrap(): void {
     void reports.resumeUnfinished()
     // Meetings saved before the ledger existed (or while tracking was off) join the tally.
     void requests.resumeUnfinished()
+    try {
+      projects.importLedger(requests.view())
+    } catch (err) {
+      logger.warn("projects", `could not import the requests ledger: ${(err as Error).message}`)
+    }
+    void projects.resumeUnfinished()
     // Reconnect to the linked account, if any. Never blocks startup.
     void cloud.start().catch((err) => logger.warn("cloud", "start failed", err))
     if (!process.env.MEETMAX_SMOKE) plan.start()

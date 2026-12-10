@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Captions, Check, EyeOff, ListChecks, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
+import { Camera, Captions, Check, EyeOff, FolderGit2, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
@@ -170,12 +170,12 @@ export function MainWindow() {
         <button
           type="button"
           className="tb"
-          data-active={showing("requests")}
-          onClick={() => api.invoke("panel:toggle", "requests")}
-          title={t("Requests: what your boss and counterparts asked for")}
-          aria-label={t("Requests")}
+          data-active={showing("projects")}
+          onClick={() => api.invoke("panel:toggle", "projects")}
+          title={t("Projects: what each meeting asked of you, and where things stand")}
+          aria-label={t("Projects")}
         >
-          <ListChecks className="h-[15px] w-[15px]" />
+          <FolderGit2 className="h-[15px] w-[15px]" />
         </button>
         <button
           type="button"

@@ -29,6 +29,8 @@ interface Deps {
   cloudTranscription?: () => boolean
   /** The second pass for a meeting language, when its model is on disk (refine.ts); on-device sessions only. */
   refine?: (language: LanguageCode) => RefineOptions | null
+  /** The project to file this meeting under, read once when the meeting starts. */
+  projectId?: () => string | null
   /** Injectable for tests. */
   createSocket?: (deviceId: string, language: string) => TranscriptionSocket
   /** A finished session was saved (main writes it as a text file); errors are the caller's to handle. */
@@ -64,6 +66,8 @@ const MAX_PREROLL_BYTES = 16000 * 2 * 2 * 20
 export class RecordingSession extends EventEmitter {
   private status: SessionStatus = "idle"
   private startedAt: number | null = null
+  /** The project chosen when this meeting started, so switching mid-call cannot misfile it. */
+  private projectId: string | null = null
   private notice: string | null = null
   private socket: TranscriptionSocket | null = null
   private reconnects = 0
@@ -114,6 +118,7 @@ export class RecordingSession extends EventEmitter {
     this.lastUtterance = null
     this.reconnects = 0
     this.startedAt = Date.now()
+    this.projectId = this.deps.projectId?.() ?? null
     this.setStatus("connecting")
     const epoch = this.epoch
     try {
@@ -254,6 +259,7 @@ export class RecordingSession extends EventEmitter {
       fullTranscriptText: formatTranscript(segments),
       language: this.deps.settings.get().audioLanguage,
       status: "processing",
+      ...(this.projectId ? { projectId: this.projectId } : {}),
       createdAt: endTime,
       updatedAt: endTime
     }

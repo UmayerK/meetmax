@@ -13,6 +13,7 @@ import type { Logger } from "../services/logger"
 import type { MeetingStore } from "../services/meetings"
 import type { ReportGenerator } from "../services/reports"
 import type { RequestTracker } from "../services/requests"
+import type { ProjectStore } from "../services/projects"
 import type { RecordingSession } from "../services/session"
 import type { SettingsStore } from "../services/settings"
 import type { SuggestionService } from "../services/suggestions"
@@ -31,6 +32,7 @@ export interface IpcDeps {
   meetings: MeetingStore
   reports: ReportGenerator
   requests: RequestTracker
+  projects: ProjectStore
   logger: Logger
   cloud: CloudSync
   plan: PlanService
@@ -72,7 +74,7 @@ export function openOwnKeyForm(windows: WindowManager): void {
 }
 
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -248,6 +250,58 @@ export function registerIpc(deps: IpcDeps): void {
     return requests.remove(id)
   })
   requests.on("changed", (view) => windows.broadcast("requests:changed", view))
+
+  // Projects: long-lived memory per thread of work. Every mutation returns the fresh list so the
+  // renderer never has to re-read after a write.
+  handle("projects:list", () => projects.list())
+  handle("projects:active", () => projects.activeId())
+  handle("projects:view", (_e, id) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    return projects.view(id)
+  })
+  handle("projects:create", (_e, name) => {
+    if (typeof name !== "string") throw new Error("Invalid project name")
+    return projects.create(name)
+  })
+  handle("projects:rename", (_e, id, name) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    if (typeof name !== "string") throw new Error("Invalid project name")
+    return projects.rename(id, name)
+  })
+  handle("projects:remove", (_e, id) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    return projects.remove(id)
+  })
+  handle("projects:set-active", (_e, id) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    return projects.setActive(id)
+  })
+  handle("projects:set-repos", (_e, id, repos) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    if (!Array.isArray(repos) || repos.some((r) => typeof r !== "string")) throw new Error("Invalid repos")
+    return projects.setRepos(id, repos)
+  })
+  handle("projects:set-ask-status", (_e, id, askId, status) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    if (typeof askId !== "string" || !askId) throw new Error("Invalid ask id")
+    if (status !== "open" && status !== "done" && status !== "dropped") throw new Error("Invalid status")
+    return projects.setAskStatus(id, askId, status)
+  })
+  handle("projects:remove-ask", (_e, id, askId) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    if (typeof askId !== "string" || !askId) throw new Error("Invalid ask id")
+    return projects.removeAsk(id, askId)
+  })
+  handle("projects:assign-meeting", (_e, meetingId, projectId) => {
+    if (typeof meetingId !== "string" || !meetingId) throw new Error("Invalid meeting id")
+    if (projectId !== null && (typeof projectId !== "string" || !projectId)) throw new Error("Invalid project id")
+    return projects.assignMeeting(meetingId, projectId)
+  })
+  handle("projects:rebuild", (_e, id) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    return projects.rebuildBrief(id)
+  })
+  projects.on("changed", (list) => windows.broadcast("projects:changed", list))
 
   /** The panel is wider while the suggestions rail shows (during a session, setting on). */
   const fitPanel = () => windows.setPanelExtra(suggestionsVisible(settings.get(), session.state().status) ? SUGGESTIONS_WIDTH : 0)

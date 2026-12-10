@@ -4,6 +4,7 @@
 import type { AgentInput, AgentRecord, AgentTestResult, BridgeConfigSnippet, BridgeJob, BridgeStatus } from "./bridge"
 import type { LedgerView, RequestUserStatus } from "./requests"
 import type { CloudState } from "./cloud"
+import type { ProjectSummary, ProjectView } from "./projects"
 import type {
   ChatChunk,
   ChatMessage,
@@ -33,6 +34,24 @@ export interface InvokeMap {
   "requests:set-status": (id: string, status: RequestUserStatus) => LedgerView | null
   /** Remove a request the user says was never real. */
   "requests:remove": (id: string) => LedgerView | null
+
+  /** Projects: one long-lived memory per thread of work. */
+  "projects:list": () => ProjectSummary[]
+  /** The project a new meeting will be filed under. */
+  "projects:active": () => string | null
+  "projects:view": (id: string) => ProjectView | null
+  "projects:create": (name: string) => ProjectSummary
+  "projects:rename": (id: string, name: string) => ProjectSummary[] | null
+  "projects:remove": (id: string) => ProjectSummary[] | null
+  "projects:set-active": (id: string) => string | null
+  /** Repositories this project may read while answering. */
+  "projects:set-repos": (id: string, repos: string[]) => ProjectSummary[] | null
+  "projects:set-ask-status": (id: string, askId: string, status: "open" | "done" | "dropped") => ProjectView | null
+  "projects:remove-ask": (id: string, askId: string) => ProjectView | null
+  /** File an existing meeting under a project, or null to unfile it. */
+  "projects:assign-meeting": (meetingId: string, projectId: string | null) => boolean
+  /** Rebuild the rolling state line from stored digests. */
+  "projects:rebuild": (id: string) => string | null
 
   "windows:state": () => WindowsState
   "windows:show": (kind: WindowKind) => void
@@ -155,6 +174,8 @@ export interface EventMap {
   "agents:changed": undefined
   /** The requests ledger changed (a meeting was folded in, or the user edited it). */
   "requests:changed": LedgerView
+  /** A project was created, renamed, removed, or its memory changed. */
+  "projects:changed": ProjectSummary[]
 }
 
 export type InvokeChannel = keyof InvokeMap
@@ -233,7 +254,19 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "agents:ask",
   "requests:view",
   "requests:set-status",
-  "requests:remove"
+  "requests:remove",
+  "projects:list",
+  "projects:active",
+  "projects:view",
+  "projects:create",
+  "projects:rename",
+  "projects:remove",
+  "projects:set-active",
+  "projects:set-repos",
+  "projects:set-ask-status",
+  "projects:remove-ask",
+  "projects:assign-meeting",
+  "projects:rebuild"
 ]
 
 export const EVENT_CHANNELS: EventChannel[] = [
@@ -254,7 +287,8 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "update:state",
   "ownkey:open",
   "agents:changed",
-  "requests:changed"
+  "requests:changed",
+  "projects:changed"
 ]
 
 /** Shape exposed on `window.api` by the preload script. */

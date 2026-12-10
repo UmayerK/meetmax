@@ -15,6 +15,8 @@ interface Deps {
   hideForCapture?: () => () => void
   /** Whether hands-free answering is available now (a provider is connected); always, when not given. */
   canAutoAnswer?: () => boolean
+  /** What the app already knows about the current project, built for `focus`. Empty when none. */
+  projectContext?: (focus: string) => string
 }
 
 const MAX_HISTORY = 40
@@ -179,8 +181,12 @@ export class ChatService extends EventEmitter {
     // An auto-answer reads one utterance: the last few lines of transcript are enough context,
     // and a shorter prompt is prefilled (and answered) sooner. A typed question gets more.
     const transcript = this.deps.session.transcriptText()
+    // Project memory rides in the same system message as the prompt: it is stable for the whole
+    // project, so a provider's prefix cache still hits between questions.
+    const project = this.deps.projectContext?.(userContent || transcript) ?? ""
+    const system = project ? `${this.systemPrompt()}\n\n${project}` : this.systemPrompt()
     const messages = buildMessages(
-      { system: this.systemPrompt(), history, transcript },
+      { system, history, transcript },
       opts.heard === undefined ? TRANSCRIPT_IN_PROMPT : AUTO_TRANSCRIPT_IN_PROMPT
     )
     messages.push({ role: "user", content: userContent })

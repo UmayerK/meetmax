@@ -28,7 +28,7 @@ import { useEvent, useSessionState, useSettings, useSuggestions } from "@/lib/ho
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
-import { RequestsTab } from "./RequestsTab"
+import { ProjectsTab } from "./ProjectsTab"
 import { Button } from "@/components/ui/button"
 import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
@@ -92,8 +92,8 @@ export function PanelWindow() {
               {t("Transcript")}
               {session.status === "recording" && <span className="ml-1.5 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-[var(--mac-red)] align-middle" />}
             </button>
-            <button type="button" data-active={tab === "requests"} onClick={() => choose("requests")}>
-              {t("Requests")}
+            <button type="button" data-active={tab === "projects"} onClick={() => choose("projects")}>
+              {t("Projects")}
             </button>
             <button type="button" data-active={tab === "settings"} onClick={() => choose("settings")}>
               {t("Settings")}
@@ -155,7 +155,7 @@ export function PanelWindow() {
                 onSuggestions={(on) => void update({ suggestions: on })}
               />
             </div>
-            {tab === "requests" && <RequestsTab />}
+            {tab === "projects" && <ProjectsTab />}
             {tab === "settings" && settings && <SettingsTab settings={settings} update={update} />}
           </div>
         </div>
