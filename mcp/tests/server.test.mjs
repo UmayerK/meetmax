@@ -266,7 +266,9 @@ describe("stdio transport (real process)", () => {
     }
   })
 
-  test("exits 0 on SIGTERM", async () => {
+  // Windows has no SIGTERM: child.kill("SIGTERM") is TerminateProcess, so the handler never
+  // runs and the exit code is not 0. The graceful path is a POSIX-only assertion.
+  test("exits 0 on SIGTERM", { skip: process.platform === "win32" ? "no SIGTERM on Windows" : false }, async () => {
     const server = startServer()
     server.child.stdin.write(JSON.stringify(request(1, "ping")) + "\n")
     await server.readLines(1)

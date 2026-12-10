@@ -176,9 +176,24 @@ describe("createBridge", () => {
   })
 
   test("a request that exceeds the timeout fails with a BridgeError", async () => {
+    // AbortSignal.timeout() unrefs its timer, so a fetch that just waits for "abort" leaves the
+    // event loop empty and node:test cancels the pending promise. Hold the loop open with a
+    // ref'd timer, clear it on abort, and fail loudly if the bridge timeout never fires.
     const fetchImpl = (_url, init) =>
       new Promise((_resolve, reject) => {
-        init.signal.addEventListener("abort", () => reject(init.signal.reason))
+        let settled = false
+        const fail = (reason) => {
+          if (settled) return
+          settled = true
+          clearTimeout(watchdog)
+          reject(reason)
+        }
+        const watchdog = setTimeout(
+          () => fail(new Error("bridge timeout never fired: the request was still pending after 5s")),
+          5000
+        )
+        if (init.signal.aborted) return fail(init.signal.reason)
+        init.signal.addEventListener("abort", () => fail(init.signal.reason), { once: true })
       })
     await assert.rejects(createBridge({ ...base, fetchImpl, timeoutMs: 20 }).get("/health"), (err) => {
       assert.ok(err instanceof BridgeError)

@@ -74,10 +74,14 @@ test("installCommand for other clients has no command and points at the config f
 })
 
 test("detectAgents uses PATH and home directories only", () => {
-  const home = "/home/u"
-  const present = new Set([path.join("/usr/bin", "claude"), path.join(home, ".codex"), path.join(home, ".cursor")])
+  // Absolute, platform-correct fixtures: a POSIX "PATH" string does not split on Windows,
+  // where the delimiter is ";" and path.join("/usr/bin", ...) is not an absolute path.
+  const home = path.resolve("home-u")
+  const bin = path.resolve("usr-bin")
+  const present = new Set([path.join(bin, "claude"), path.join(home, ".codex"), path.join(home, ".cursor")])
   const existsSync = (p) => present.has(p)
-  const found = detectAgents({ env: { HOME: home, PATH: "/bin:/usr/bin" }, existsSync })
+  const env = { HOME: home, PATH: [path.resolve("bin"), bin].join(path.delimiter) }
+  const found = detectAgents({ env, existsSync })
   assert.deepEqual(found, ["claude-code", "codex", "cursor"])
 })
 
