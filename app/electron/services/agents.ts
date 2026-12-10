@@ -4,7 +4,7 @@ import path from "node:path"
 import { execFile } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { EventEmitter } from "node:events"
-import { LaunchError, resolveLaunch } from "./launch"
+import { LaunchError, launchFailure, resolveLaunch } from "./launch"
 import type { WarmSessions } from "./warm"
 import {
   AGENT_KINDS,
@@ -110,7 +110,9 @@ export const defaultExec: Exec = (cmd, args, opts) =>
         // A non-zero exit carries the numeric code; everything else (ENOENT, timeout, signal) never ran to completion.
         if (typeof failure.code === "number") return resolve({ stdout, stderr, code: failure.code })
         if (failure.killed && opts.timeout) return reject(new AgentError(`timed out after ${Math.round(opts.timeout / 1000)}s`))
-        reject(failure)
+        // Never ran to completion: name the command in words, and keep the errno for callers that branch on it.
+        const readable = Object.assign(new AgentError(launchFailure(cmd, failure)), { code: failure.code })
+        reject(readable)
       }
     )
     // A child that exits without reading stdin must not crash the app with EPIPE.
@@ -386,8 +388,5 @@ function memoryBlock(payload: AgentPushPayload): string {
 }
 
 function runFailure(command: string, err: unknown): string {
-  const code = (err as NodeJS.ErrnoException)?.code
-  if (code === "ENOENT") return `the command "${command}" was not found`
-  if (code === "EACCES") return `the command "${command}" is not executable`
-  return err instanceof Error ? err.message : String(err)
+  return launchFailure(command, err)
 }

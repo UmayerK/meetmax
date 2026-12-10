@@ -2,7 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { execFile, spawn } from "node:child_process"
-import { resolveLaunch } from "./launch"
+import { launchFailure, resolveLaunch } from "./launch"
 import type { AgentRecord } from "../../shared/bridge"
 import { AgentError, argQuestion } from "./agents"
 
@@ -618,7 +618,7 @@ function execFileAsync(
         if (!err) return resolve({ stdout, stderr, code: 0 })
         if (typeof err.code === "number") return resolve({ stdout, stderr, code: err.code })
         if (err.killed) return reject(new AgentError(`timed out after ${Math.round(opts.timeout / 1000)}s`))
-        reject(err)
+        reject(Object.assign(new AgentError(launchFailure(cmd, err)), { code: err.code }))
       }
     )
     child.stdin?.on("error", () => {})

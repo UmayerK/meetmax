@@ -230,7 +230,14 @@ describe("hermes warm session", () => {
     fs.chmodSync(script, 0o755)
     const warm = new WarmSessions()
     sessions.push(warm)
-    const record = agent({ kind: "hermes", command: script, args: ["-z"], promptVia: "arg" })
+    // A shebang script only starts by itself on macOS and Linux; Windows has to be told to run it with node.
+    const windows = process.platform === "win32"
+    const record = agent({
+      kind: "hermes",
+      command: windows ? process.execPath : script,
+      args: windows ? [script, "-z"] : ["-z"],
+      promptVia: "arg"
+    })
 
     const first = await warm.ask(record, "first", { timeoutMs: 10_000 })
     expect(first).toContain("PONG none first")
