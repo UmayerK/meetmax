@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { EventChannel, EventMap } from "@shared/ipc"
+import type { PlanView } from "@shared/plans"
 import type { PlanState, SessionState, SettingsView, SuggestionsState, WindowsState } from "@shared/types"
 import { api } from "./api"
 
@@ -88,6 +89,19 @@ export function usePlanState(): PlanState {
   }, [])
   useEvent("plan:state", setState)
   return state
+}
+
+/**
+ * What the plan screens show (docs/plans/1.12.0.md). Null until the first answer arrives, so nothing
+ * flashes on a build with billing off; the setter takes the view an action (sign in, checkout) returns.
+ */
+export function usePlanView(): [PlanView | null, (view: PlanView) => void] {
+  const [view, setView] = useState<PlanView | null>(null)
+  useEffect(() => {
+    void api.invoke("billing:view").then(setView).catch(() => {})
+  }, [])
+  useEvent("billing:view", setView)
+  return [view, setView]
 }
 
 /** mm:ss elapsed since `since`, ticking once a second. */
