@@ -914,6 +914,36 @@ const PICK = "h-7 w-[190px] shrink-0 bg-black/30 px-2 py-0 text-[11.5px]"
  * What changes from one meeting to the next, laid out the way System Settings groups its rows: a section
  * label, one rounded card, hairlines between rows, the control on the right.
  */
+/**
+ * Meeting notes do not need to be fast, so an own-key user can send them to a more accurate model on the
+ * same endpoint. Empty keeps today's behaviour: the answer model does everything.
+ */
+function NotesModelRow({ value, answerModel, onChange }: { value: string; answerModel: string; onChange: (model: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  const commit = () => {
+    const next = draft.trim()
+    if (next !== value) onChange(next)
+  }
+  return (
+    <SettingRow label={t("Notes model")} hint={t("Model for end-of-meeting notes. Empty: the answer model.")}>
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur()
+          if (e.key === "Escape") setDraft(value)
+        }}
+        placeholder={answerModel}
+        aria-label={t("Notes model")}
+        spellCheck={false}
+        className="h-7 w-[150px] min-w-0 rounded-md border border-white/[0.12] bg-black/30 px-2 text-[11px] text-white placeholder:text-white/35 focus:border-white/35 focus:outline-none"
+      />
+    </SettingRow>
+  )
+}
+
 function SettingsTab({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
   const key = settings.ownKey
   return (
@@ -937,6 +967,7 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
                 {key?.hasKey ? t("Change…") : t("Connect…")}
               </button>
             </div>
+            {key?.hasKey && <NotesModelRow value={settings.notesModel} answerModel={key.model} onChange={(m) => void update({ notesModel: m })} />}
             <SettingRow label={t("Auto-answer")} hint={t("Answers questions heard in the meeting by itself.")}>
               <Select value={settings.autoAnswer} onChange={(e) => void update({ autoAnswer: e.target.value as AutoAnswerMode })} className={PICK} aria-label={t("Auto-answer")}>
                 {(Object.keys(AUTO_ANSWER_LABELS) as AutoAnswerMode[]).map((m) => <option key={m} value={m}>{t(AUTO_ANSWER_LABELS[m])}</option>)}

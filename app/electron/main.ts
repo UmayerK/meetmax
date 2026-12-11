@@ -26,6 +26,10 @@ import { AGENTS_FILE, BRIDGE_FILE } from "../shared/bridge"
 import { autoAnswerAllowed, type Meeting } from "../shared/types"
 import { SuggestionService } from "./services/suggestions"
 import { PlanService } from "./services/plan"
+import { BillingService, billingConfigFromEnv } from "./services/billing"
+import { UsageMeter } from "./services/usageMeter"
+import { machineHash } from "./services/machineId"
+import { planBlocked } from "./services/llm"
 import { OwnKeyService } from "./services/ownKey"
 import { keychainBox, sealLegacyOwnKey } from "./services/secretBox"
 import { ShortcutManager } from "./shortcuts"
@@ -63,7 +67,23 @@ function bootstrap(): void {
   })
   setLocale(settings.uiLocale())
   const box = keychainBox(safeStorage)
-  const llm = new Llm(settings, box)
+  // Plans (docs/plans/1.12.0.md): off unless this run is pointed at a test-mode billing server. Off means
+  // status "billing-off", no request of any kind, and today's own-key behaviour exactly.
+  const billingConfig = billingConfigFromEnv()
+  const hasOwnKey = () => {
+    const own = settings.get().ownKey
+    return Boolean(own?.key || own?.baseUrl)
+  }
+  const billing = new BillingService({ config: billingConfig, file: path.join(userData, "billing.json"), box, hasOwnKey, machine: machineHash })
+  // The answer-path gate: a synchronous read of the in-memory view, nothing awaited (invariant 1).
+  const relay = () => {
+    if (!billingConfig) return null
+    if (!billing.aiAllowed()) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
+    const auth = billing.relayAuth()
+    if (!auth) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
+    return { baseUrl: auth.baseUrl.replace(/\/v1\/?$/, ""), token: auth.token }
+  }
+  const llm = new Llm(settings, box, relay)
   const meetings = new MeetingStore(path.join(userData, "meetings.json"))
   const requests = new RequestTracker({ llm, meetings, settings, file: path.join(userData, "requests.json") })
   // Projects own long-term memory: one per thread of work, fed by a digest of each finished meeting.
@@ -143,7 +163,7 @@ function bootstrap(): void {
     session,
     capture: captureScreen,
     hideForCapture: () => windows.hideForCapture(),
-    canAutoAnswer: () => autoAnswerAllowed(plan.getState()),
+    canAutoAnswer: () => autoAnswerAllowed(plan.getState()) || (billingConfig !== null && !hasOwnKey() && billing.aiAllowed() && billing.relayAuth() !== null),
     // What the current project already knows, bounded and picked for what is being discussed.
     projectContext: (focus) => {
       try {
@@ -171,7 +191,8 @@ function bootstrap(): void {
     pid: process.pid,
     file: process.env.MEETMAX_BRIDGE_FILE || path.join(os.homedir(), ".meetmax", BRIDGE_FILE),
     mirrorFile: path.join(userData, BRIDGE_FILE),
-    requests
+    requests,
+    projects
   })
   settings.setBridgeStatusSource(() => bridge.status())
   // Every finished meeting lands in the memory file of each agent set to auto-share, before the next one starts.
@@ -215,7 +236,20 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, billing })
+    if (billingConfig) {
+      logger.info("billing", "test mode", { origin: billingConfig.origin })
+      void billing.start()
+      // Meeting minutes, not answers: one event per recorded minute, queued on disk, sent off the answer path.
+      const meter = new UsageMeter({ billing, file: path.join(userData, "usage-queue.json") })
+      session.on("state", (s) => meter.onSessionState(s.status))
+      meter.start()
+      app.on("will-quit", () => {
+        meter.stop()
+        void meter.flush().catch(() => {})
+      })
+      billing.on("view", (v) => logger.info("billing", `status ${v.status}`, { plan: v.plan, minutesLeft: v.minutesLeft, queued: v.queued, estimated: v.estimated }))
+    }
     instrument({ logger, settings, session, chat, windows })
     // Warm the model endpoint while the app settles, so the first question is not also the first handshake.
     chat.warmProvider()

@@ -19,6 +19,9 @@ import { execSync } from "node:child_process"
 import type { AddressInfo } from "node:net"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { voiceBlock } from "../shared/voice"
+import { BillingService } from "../electron/services/billing"
+import { UsageMeter } from "../electron/services/usageMeter"
+import { planBlocked, type RelayAuth } from "../electron/services/llm"
 import { ChatService } from "../electron/services/chat"
 import { Llm } from "../electron/services/llm"
 import { SettingsStore } from "../electron/services/settings"
@@ -40,6 +43,8 @@ let connections = 0
 let requests = 0
 /** System text of every completion request, so the A/B test can prove the "on" arm really carried the block. */
 const systemTexts: string[] = []
+/** Bearer of every completion request: proves which route (own key or plan relay) each arm really took. */
+const bearers: string[] = []
 
 const WORDS = ["**Kafka", "is", "a", "distributed", "commit", "log", "for", "event", "streams.**"]
 
@@ -66,6 +71,7 @@ beforeAll(async () => {
     req.on("data", (d) => (body += d))
     req.on("end", () => {
       requests++
+      if (req.url?.endsWith("/chat/completions")) bearers.push(String(req.headers.authorization ?? ""))
       if (body) {
         try {
           const json = JSON.parse(body) as { messages?: { role: string; content: string }[] }
@@ -124,19 +130,20 @@ interface RunRow {
 }
 const allRuns: RunRow[] = []
 
-function makeChat(opts: { transcript?: string; history?: number; voice?: string; canAutoAnswer?: () => boolean } = {}) {
+function makeChat(opts: { transcript?: string; history?: number; voice?: string; canAutoAnswer?: () => boolean; relay?: () => RelayAuth | null } = {}) {
   const settings = new SettingsStore(path.join(tmpDir, `settings-${Math.random().toString(36).slice(2)}.json`), {
     version: "1.12.0-harness",
     platform: process.platform
   })
   settings.update({
-    ownKey: { baseUrl, model: "fake-fast", key: "" },
+    // The plans arm has no key of its own: every answer goes through the plan gate and the relay route.
+    ownKey: opts.relay ? null : { baseUrl, model: "fake-fast", key: "" },
     autoAnswer: "questions",
     suggestions: false,
     requestTracking: false,
     voiceMatch: Boolean(opts.voice)
   })
-  const llm = new Llm(settings, PLAIN_BOX)
+  const llm = new Llm(settings, PLAIN_BOX, opts.relay)
   const segments: TranscriptSegment[] = []
   if (opts.transcript === "long") {
     // ~2 h of meeting: 20 000 finished segments, alternating channels.
@@ -417,5 +424,73 @@ describe.skipIf(!RUN)("voice match: first word with the feature on vs off (Mann-
     expect(a.length).toBeGreaterThanOrEqual(20)
     // Passes only when there is no real difference (alpha 0.05).
     expect(test.p).toBeGreaterThan(0.05)
+  }, 180_000)
+})
+
+describe.skipIf(!RUN)("plans: first word with billing on (gate + relay + live meter) vs off (own key)", () => {
+  it("costs at most 2 % of first-word time, interleaved runs, Mann-Whitney reported", async () => {
+    closeAfterResponse = false
+    delayMs = DELAY_MS
+    // A real test-mode billing server and a real BillingService signed in to it. Only the relay's base URL is
+    // pointed at the harness's fixed-delay server, so both arms wait on the exact same fake provider.
+    const billingDir = fs.mkdtempSync(path.join(os.tmpdir(), "meetmax-plans-speed-"))
+    const mod = (await import(/* @vite-ignore */ new URL("../scripts/test-billing-server.mjs", import.meta.url).href)) as {
+      startBillingServer(o: object): Promise<{ url: string; origin: string; publicKeyB64: string; close(): Promise<void> }>
+    }
+    const srv = await mod.startBillingServer({ port: 0, dataFile: path.join(billingDir, "state.json"), keyFile: path.join(billingDir, "key.pem"), delayMs: 0, upstream: null })
+    const billing = new BillingService({
+      config: { url: srv.url.replace(/\/$/, ""), origin: srv.origin, publicKeyB64: srv.publicKeyB64 },
+      file: path.join(billingDir, "billing.json"),
+      box: PLAIN_BOX,
+      hasOwnKey: () => false,
+      machine: () => "f".repeat(64)
+    })
+    await billing.start()
+    const { testCode } = await billing.signInStart("speed@example.com")
+    await billing.signInVerify("speed@example.com", testCode!)
+    expect(billing.view().status).toBe("ok")
+    // The same gate main.ts installs.
+    const relay = (): RelayAuth => {
+      if (!billing.aiAllowed()) throw planBlocked("blocked")
+      const auth = billing.relayAuth()
+      if (!auth) throw planBlocked("signed out")
+      return { baseUrl: baseUrl.replace(/\/v1\/?$/, ""), token: auth.token }
+    }
+    const meter = new UsageMeter({ billing, file: path.join(billingDir, "usage-queue.json") })
+    meter.onSessionState("recording")
+    meter.start()
+
+    const off = makeChat()
+    const on = makeChat({ relay })
+    off.llm.prewarm()
+    on.llm.prewarm()
+    await new Promise((r) => setTimeout(r, 200))
+    await measureTyped(off.chat, -1, "warm-up")
+    await measureTyped(on.chat, -1, "warm-up")
+    const rows: RunRow[] = []
+    bearers.length = 0
+    for (let i = 0; i < AB_RUNS; i++) {
+      const order = i % 2 ? [on, off] : [off, on]
+      for (const arm of order) rows.push(await measureTyped(arm.chat, i, arm === on ? "plans-on" : "plans-off"))
+    }
+    meter.stop()
+    await srv.close()
+    // The on arm carried the plan's token every time (relay route), the off arm never did.
+    const planToken = billing.relayAuth()!.token
+    expect(bearers.length).toBe(2 * AB_RUNS)
+    expect(bearers.filter((b) => b === `Bearer ${planToken}`).length).toBe(AB_RUNS)
+    const a = rows.filter((r) => r.scenario === "plans-off").map((r) => r.firstWordMs)
+    const b = rows.filter((r) => r.scenario === "plans-on").map((r) => r.firstWordMs)
+    const test = mannWhitney(a, b)
+    const sOff = summarize("plans-off", rows.filter((r) => r.scenario === "plans-off"))
+    const sOn = summarize("plans-on", rows.filter((r) => r.scenario === "plans-on"))
+    const slowdown = (sOn.firstWordMs.p50 - sOff.firstWordMs.p50) / sOff.firstWordMs.p50
+    console.info(`[speed] plans off p50=${sOff.firstWordMs.p50.toFixed(1)} p90=${sOff.firstWordMs.p90.toFixed(1)} | on p50=${sOn.firstWordMs.p50.toFixed(1)} p90=${sOn.firstWordMs.p90.toFixed(1)} | slowdown ${(slowdown * 100).toFixed(2)}% | U=${test.u} p=${test.p.toFixed(4)}`)
+    fs.writeFileSync(
+      path.resolve(import.meta.dirname, `../../docs/plans/speed/plans-ab-${new Date().toISOString().replace(/[:.]/g, "-")}.json`),
+      JSON.stringify({ meta: { fixedDelayMs: DELAY_MS, runsPerArm: AB_RUNS, node: process.version, note: "on = real BillingService signed in to the test-mode server, gate + relay route + live UsageMeter; off = own key" }, slowdownP50: slowdown, mannWhitney: test, summaries: [sOff, sOn], runs: rows }, null, 2)
+    )
+    expect(a.length).toBeGreaterThanOrEqual(20)
+    expect(slowdown).toBeLessThanOrEqual(0.02)
   }, 180_000)
 })

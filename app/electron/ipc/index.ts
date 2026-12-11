@@ -18,6 +18,7 @@ import type { ProjectStore } from "../services/projects"
 import type { RecordingSession } from "../services/session"
 import type { SettingsStore } from "../services/settings"
 import type { SuggestionService } from "../services/suggestions"
+import type { BillingService } from "../services/billing"
 import { AGENT_KINDS, mcpConfigSnippet, type AgentKind } from "../../shared/bridge"
 import { suggestionsVisible } from "../../shared/types"
 import { SUGGESTIONS_WIDTH } from "../windows/config"
@@ -43,6 +44,7 @@ export interface IpcDeps {
   bridge: AgentBridge
   agents: AgentsStore
   warm: WarmSessions
+  billing: BillingService
 }
 
 type Handler<K extends InvokeChannel> = (
@@ -76,7 +78,7 @@ export function openOwnKeyForm(windows: WindowManager): void {
 }
 
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects, voice } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects, voice, billing } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -168,6 +170,26 @@ export function registerIpc(deps: IpcDeps): void {
   handle("plan:state", () => plan.getState())
   handle("plan:refresh", () => plan.refresh())
   handle("plan:upgrade", () => cloud.openWeb("billing"))
+
+  // Plans. With billing off each call returns the "billing-off" view and makes no request.
+  const email = (v: unknown) => {
+    if (typeof v !== "string" || v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) throw new Error("Enter a valid email address.")
+    return v.trim()
+  }
+  handle("billing:view", () => billing.view())
+  handle("billing:refresh", () => billing.refresh())
+  handle("billing:sign-in-start", (_e, address) => billing.signInStart(email(address)))
+  handle("billing:sign-in-verify", (_e, address, code) => {
+    if (typeof code !== "string" || !/^\d{4,8}$/.test(code.trim())) throw new Error("Enter the code from the email.")
+    return billing.signInVerify(email(address), code.trim())
+  })
+  handle("billing:sign-out", () => billing.signOut())
+  handle("billing:checkout", (_e, planId, card) => {
+    if (planId !== "pro" && planId !== "unlimited") throw new Error("Unknown plan.")
+    if (typeof card !== "string" || !/^\d{12,19}$/.test(card)) throw new Error("Enter the card number.")
+    return billing.checkout(planId, card)
+  })
+  handle("billing:cancel", () => billing.cancel())
 
   // Your own API key
   handle("ownkey:models", (_e, input) => ownKey.models(input))
@@ -372,6 +394,15 @@ export function registerIpc(deps: IpcDeps): void {
   meetings.on("changed-quiet", () => windows.broadcast("meetings:changed", undefined))
   cloud.on("state", (state) => windows.broadcast("cloud:state", state))
   plan.on("state", (state) => windows.broadcast("plan:state", state))
+  billing.on("view", (view) => windows.broadcast("billing:view", view))
+  // Connecting or removing an own key changes the plan status without any request.
+  let lastBillingStatus = billing.view().status
+  settings.onChange(() => {
+    const view = billing.view()
+    if (view.status === lastBillingStatus) return
+    lastBillingStatus = view.status
+    windows.broadcast("billing:view", view)
+  })
   // Usage moves with every answer and every limit error; linking or unlinking changes the plan itself.
   chat.on("message", (message) => {
     if (message.role === "assistant") plan.refreshSoon()

@@ -186,7 +186,9 @@ ${key}`
  */
 export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
   const name = model.split("/").pop() ?? model
-  if (/^(gpt-5|o[1-9])/i.test(name)) return undefined
+  // Reasoning models spend the cap on thinking before the first visible word (measured: deepseek-v4.1-flash
+  // returned empty answers at 900, docs/voice-match/RESEARCH.md), so they get no cap at all.
+  if (/^(gpt-5|o[1-9])|deepseek|qwq|-r1\b|thinking|reasoner/i.test(name)) return undefined
   switch (task) {
     case "auto":
       return 180
@@ -204,10 +206,25 @@ export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
 }
 
 /** Turn provider and network failures into something a person can act on. */
+/** Thrown by the plan gate before any request: already worded for the user, with a way out. */
+export function planBlocked(message: string): Error {
+  return Object.assign(new Error(message), { ownKey: true })
+}
+
+const OUT_OF_HOURS = t("Out of AI hours. Transcription keeps working. Upgrade in Settings or connect your own key for answers.")
+const PAYMENT_FAILED = t("Your last payment failed. Update your card in Settings to keep your plan.")
+
 export function describeRelayError(err: unknown): string {
   // Errors from the provider are already worded (see describeOwnKeyError).
   if (err instanceof Error && (err as { ownKey?: boolean }).ownKey) return err.message
   const status = (err as { status?: number })?.status
+  // The plan relay says why it refused (scripts/test-billing-server.mjs): hours or payment, never "no provider".
+  if (status === 402) {
+    const body = (err as { error?: { error?: string } | string })?.error
+    const reason = typeof body === "string" ? body : body?.error
+    if (reason === "exhausted") return OUT_OF_HOURS
+    if (reason === "payment-failed") return PAYMENT_FAILED
+  }
   const message = err instanceof Error ? err.message : String(err)
   if (message === NO_PROVIDER) return NO_PROVIDER
   if (status === 401 || status === 402 || (status !== undefined && status >= 500)) return NO_PROVIDER

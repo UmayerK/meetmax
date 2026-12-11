@@ -7,7 +7,7 @@ export function trustedFrame(owned: boolean, senderFrame: unknown, mainFrame: un
 
 const EDITABLE = new Set([
   "outputLanguage", "audioLanguage", "audioSource", "transcriptionEngine", "audioDeviceId",
-  "autoAnswer", "answerLength", "suggestions", "keepMeetingsLocal", "requestTracking", "voiceSendToAgents", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts"
+  "autoAnswer", "answerLength", "suggestions", "keepMeetingsLocal", "requestTracking", "voiceSendToAgents", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts", "notesModel"
 ])
 
 /** Account identity and credentials can only change through their dedicated main-process flows. */
@@ -18,6 +18,7 @@ export function rendererSettingsPatch(input: unknown): Partial<Settings> {
     if (["autoLaunch", "stealth", "suggestions", "keepMeetingsLocal", "requestTracking", "voiceSendToAgents"].includes(key) && typeof value !== "boolean") {
       throw new Error(`Invalid ${key}: expected a boolean`)
     }
+    if (key === "notesModel" && (typeof value !== "string" || value.length > 200)) throw new Error("Invalid notesModel")
   }
   return Object.fromEntries(entries) as Partial<Settings>
 }

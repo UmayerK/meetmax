@@ -1,7 +1,7 @@
 import http from "node:http"
 import type { AddressInfo } from "node:net"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { isNotesTask, Llm, type RelayAuth } from "../electron/services/llm"
+import { describeRelayError, isNotesTask, Llm, maxTokensFor, planBlocked, type RelayAuth } from "../electron/services/llm"
 import { RELAY_MODELS } from "../shared/plans"
 
 /** What the endpoint saw: model and bearer per request, so routing is asserted on the wire. */
@@ -73,6 +73,28 @@ describe("Llm routing (plans + notes model)", () => {
       ["/v1/chat/completions", RELAY_MODELS.fast, "Bearer plan-token"],
       ["/v1/chat/completions", RELAY_MODELS.accurate, "Bearer plan-token"]
     ])
+  })
+
+  it("reasoning models get no token cap; ordinary models keep theirs", () => {
+    expect(maxTokensFor("answer", "deepseek/deepseek-v4.1-flash")).toBeUndefined()
+    expect(maxTokensFor("report", "openai/o3-mini")).toBeUndefined()
+    expect(maxTokensFor("answer", "openai/gpt-oss-120b")).toBe(900)
+    expect(maxTokensFor("report", "anthropic/claude-sonnet-5.5")).toBe(1400)
+  })
+
+  it("the plan gate's message reaches the user as written, and relay refusals say why", () => {
+    expect(describeRelayError(planBlocked("Out of hours, upgrade."))).toBe("Out of hours, upgrade.")
+    expect(describeRelayError(Object.assign(new Error("402"), { status: 402, error: { error: "exhausted" } }))).toMatch(/Out of AI hours/)
+    expect(describeRelayError(Object.assign(new Error("402"), { status: 402, error: { error: "payment-failed" } }))).toMatch(/payment failed/)
+  })
+
+  it("a blocked plan stops the request before anything is sent", async () => {
+    seen.length = 0
+    const llm = new Llm(settingsWith(null), undefined, () => {
+      throw planBlocked("Out of AI hours.")
+    })
+    await expect(ask(llm, "answer")).rejects.toThrow("Out of AI hours.")
+    expect(seen).toHaveLength(0)
   })
 
   it("without a key and without a plan there is nothing to ask, and it says so", async () => {
