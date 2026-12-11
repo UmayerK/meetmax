@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button"
 import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
 import { AgentsSection } from "./AgentsSection"
+import { VoiceSection } from "./VoiceSection"
 
 /**
  * The panel attached under the toolbar: answers, the live transcript and settings as tabs, with
@@ -982,6 +983,20 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             <SettingRow label={t("Stealth mode")} hint={t("Hidden from screen sharing, recordings and screenshots.")}>
               <Toggle checked={settings.stealth} onChange={(on) => void update({ stealth: on })} label={t("Stealth mode")} />
             </SettingRow>
+          </div>
+        </section>
+
+        <section>
+          <div className="section">{t("Voice")}</div>
+          <div className="group">
+            <VoiceSection
+              match={settings.voiceMatch}
+              sendToAgents={settings.voiceSendToAgents}
+              // The voice channel writes the same voiceMatch setting and starts a first build when
+              // nothing has been learned yet; the switch itself still follows the saved setting.
+              onMatch={(on) => void api.invoke("voice:set-enabled", on).catch(() => {})}
+              onSendToAgents={(on) => void update({ voiceSendToAgents: on })}
+            />
           </div>
         </section>
 
