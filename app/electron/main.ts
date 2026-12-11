@@ -15,6 +15,7 @@ import { MeetingStore } from "./services/meetings"
 import { ReportGenerator } from "./services/reports"
 import { RequestTracker } from "./services/requests"
 import { ProjectStore } from "./services/projects"
+import { VoiceProfileStore } from "./services/voiceProfile"
 import { RecordingSession } from "./services/session"
 import { AsrModel } from "./services/asrModel"
 import { RefineModels } from "./services/refine"
@@ -68,6 +69,8 @@ function bootstrap(): void {
   // Projects own long-term memory: one per thread of work, fed by a digest of each finished meeting.
   // The old global ledger still runs (its tab is gone but its history is migrated on first start).
   const projects = new ProjectStore({ llm, meetings, settings, dir: userData })
+  // How the user talks: learned on this computer, read by answers as one prepared string.
+  const voice = new VoiceProfileStore({ llm, meetings, settings, file: path.join(userData, "voice-profile.json") })
   const reports = new ReportGenerator({
     llm,
     meetings,
@@ -118,6 +121,10 @@ function bootstrap(): void {
       void requests.extractForMeeting(meeting.id)
       // And the project's memory: digest the transcript, fold it into the rolling state line.
       void projects.processMeeting(meeting.id)
+      // The style profile learns from the meeting that just ended, in the background and only
+      // when the user turned voice matching on. A meeting kept on this computer starts nothing:
+      // it must not even cause a network call.
+      if (settings.get().voiceMatch && !meeting.localOnly) void voice.rebuildFromMeetings()
     },
     // Discard keeps nothing, including the minute-by-minute copy.
     onDiscarded: () => autosave.discard()
@@ -144,7 +151,9 @@ function bootstrap(): void {
       } catch {
         return ""
       }
-    }
+    },
+    // Read from memory: the profile is built after meetings, never while answering.
+    voiceBlock: () => voice.block()
   })
   const suggestions = new SuggestionService({ settings, llm, session, chat })
   // MCP clients find the bridge through ~/.meetmax/bridge.json; a copy stays in the app's own data folder.
@@ -206,7 +215,7 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
     instrument({ logger, settings, session, chat, windows })
     // Warm the model endpoint while the app settles, so the first question is not also the first handshake.
     chat.warmProvider()

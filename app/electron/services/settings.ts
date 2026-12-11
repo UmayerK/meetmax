@@ -187,6 +187,9 @@ export function normalize(s: Settings): Settings {
     keepMeetingsLocal: s.keepMeetingsLocal === true,
     // Absent means a fresh install or one from before the requests ledger: on, like reports.
     requestTracking: s.requestTracking !== false,
+    // Settings files from before voice matching have neither key: both stay off.
+    voiceMatch: s.voiceMatch === true,
+    voiceSendToAgents: s.voiceSendToAgents === true,
     autoLaunch: s.autoLaunch === true,
     stealth: s.stealth !== false,
     // Settings files from before the bridge have neither key: absent means on, at the default port.

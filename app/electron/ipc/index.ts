@@ -13,6 +13,7 @@ import type { Logger } from "../services/logger"
 import type { MeetingStore } from "../services/meetings"
 import type { ReportGenerator } from "../services/reports"
 import type { RequestTracker } from "../services/requests"
+import type { VoiceProfileStore } from "../services/voiceProfile"
 import type { ProjectStore } from "../services/projects"
 import type { RecordingSession } from "../services/session"
 import type { SettingsStore } from "../services/settings"
@@ -32,6 +33,7 @@ export interface IpcDeps {
   meetings: MeetingStore
   reports: ReportGenerator
   requests: RequestTracker
+  voice: VoiceProfileStore
   projects: ProjectStore
   logger: Logger
   cloud: CloudSync
@@ -74,7 +76,7 @@ export function openOwnKeyForm(windows: WindowManager): void {
 }
 
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects, voice } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -250,6 +252,35 @@ export function registerIpc(deps: IpcDeps): void {
     return requests.remove(id)
   })
   requests.on("changed", (view) => windows.broadcast("requests:changed", view))
+
+  // How the user talks. Building a profile is a model pass and runs only here (or after a meeting),
+  // never inside an answer.
+  handle("voice:get", () => voice.view())
+  handle("voice:set-enabled", (_e, enabled) => {
+    if (typeof enabled !== "boolean") throw new Error("Invalid voice setting: expected a boolean")
+    const view = voice.setEnabled(enabled)
+    // Turned on with nothing learned yet: read the archive now, in the background, so the first
+    // answer with the feature on already has a profile. The panel hears about it through voice:changed.
+    if (enabled && !view.profile.profile) void voice.rebuildFromMeetings()
+    return view
+  })
+  handle("voice:rebuild", async () => {
+    const built = await voice.rebuildFromMeetings()
+    return built ? voice.view() : null
+  })
+  handle("voice:set-manual", async (_e, input) => {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid voice input")
+    if (input.text !== undefined && typeof input.text !== "string") throw new Error("Invalid voice text")
+    if (input.sample !== undefined && typeof input.sample !== "string") throw new Error("Invalid voice sample")
+    if (!input.text?.trim() && !input.sample?.trim()) throw new Error("Nothing to use for the profile")
+    return voice.setManual(input)
+  })
+  handle("voice:update-text", (_e, text) => {
+    if (typeof text !== "string" || !text.trim()) throw new Error("Invalid voice text")
+    return voice.updateText(text)
+  })
+  handle("voice:delete", () => voice.remove())
+  voice.on("changed", (view) => windows.broadcast("voice:changed", view))
 
   // Projects: long-lived memory per thread of work. Every mutation returns the fresh list so the
   // renderer never has to re-read after a write.

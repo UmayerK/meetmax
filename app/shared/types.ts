@@ -204,6 +204,16 @@ export interface Settings {
    * a running tally across meetings (the Requests tab and the agents' requests tools). Off: no pass runs.
    */
   requestTracking: boolean
+  /**
+   * Answer in the user's own spoken style, learned on this computer from what they said into the
+   * microphone in finished meetings. Off until turned on: nothing is read and no pass runs until then.
+   */
+  voiceMatch: boolean
+  /**
+   * Let the local agents (the MCP tools) see the voice profile. Off by default: the profile
+   * describes how the user talks, and it stays with the user unless they share it.
+   */
+  voiceSendToAgents: boolean
   stealth: boolean
   autoLaunch: boolean
   prompts: Prompt[]
@@ -323,6 +333,10 @@ export const DEFAULT_SETTINGS: Settings = {
   suggestions: false,
   keepMeetingsLocal: false,
   requestTracking: true,
+  // Learned style is a personal thing: off until the user asks for it, and never shared with agents
+  // unless they say so separately.
+  voiceMatch: false,
+  voiceSendToAgents: false,
   stealth: true,
   autoLaunch: false,
   prompts: [DEFAULT_PROMPT],

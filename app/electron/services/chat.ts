@@ -17,6 +17,11 @@ interface Deps {
   canAutoAnswer?: () => boolean
   /** What the app already knows about the current project, built for `focus`. Empty when none. */
   projectContext?: (focus: string) => string
+  /**
+   * How the user talks, already prepared in memory (VoiceProfileStore.block). The answer path
+   * must not build it: a profile pass is a model call, and answers cannot wait for one.
+   */
+  voiceBlock?: () => string
 }
 
 const MAX_HISTORY = 40
@@ -248,7 +253,12 @@ export class ChatService extends EventEmitter {
   }
 
   private systemPrompt(): string {
-    return composeSystemPrompt(this.deps.settings.activePrompt(), this.deps.settings.get(), this.deps.llm.languageInstruction())
+    return composeSystemPrompt(
+      this.deps.settings.activePrompt(),
+      this.deps.settings.get(),
+      this.deps.llm.languageInstruction(),
+      this.deps.voiceBlock?.() ?? ""
+    )
   }
 
   private push(partial: Omit<ChatMessage, "id" | "timestamp"> & { id?: string }): ChatMessage {
@@ -272,10 +282,19 @@ export interface PromptParts {
 }
 
 /** The active prompt plus the user's background notes, the answer layout and length, and the language. */
-export function composeSystemPrompt(prompt: Prompt, settings: Pick<Settings, "answerLength">, languageInstruction: string): string {
+export function composeSystemPrompt(
+  prompt: Prompt,
+  settings: Pick<Settings, "answerLength">,
+  languageInstruction: string,
+  voiceBlock = ""
+): string {
   const parts = [prompt.content.trim()]
   const notes = prompt.notes?.trim()
   if (notes) parts.push(`Background about the user, use it whenever relevant:\n${notes}`)
+  // The style block is fixed for the whole session and sits in the static head of the prompt, so a
+  // provider's prefix cache sees the same bytes on every question. Empty leaves the prompt unchanged.
+  const style = voiceBlock.trim()
+  if (style) parts.push(style)
   parts.push(ANSWER_FORMAT)
   parts.push(ANSWER_LENGTHS[settings.answerLength]?.instruction ?? ANSWER_LENGTHS.auto.instruction)
   parts.push(languageInstruction)
