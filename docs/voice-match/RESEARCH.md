@@ -1,8 +1,10 @@
 # Voice matching — research notes
 
 What this file is: the published evidence behind the design in `PLAN.md`, with URLs, and an honest
-account of what has **not** been measured. No model call was made while building this feature. No
-numbers below are ours; every figure is quoted from the source that published it.
+account of what has and has **not** been measured. Sections 1-5 are the literature review written
+while building the feature; every figure in them is quoted from the source that published it. The
+section **Measured results (2026-12-11)** below holds the only numbers that are ours, from real
+model calls on the user's own meetings.
 
 ## Method
 
@@ -10,9 +12,9 @@ numbers below are ours; every figure is quoted from the source that published it
   few-shot conditioning versus fine-tuning, and prefix caching in hosted APIs.
 - Sources were read for claims, not benchmarked here. Where a source reports numbers, they are
   attributed to it and not generalised to Meetmax.
-- No API key was available to this task (the user's key is sealed with the OS keychain / DPAPI), so
-  nothing in this repository contains measured latency, cost, cache-hit rate or quality results for
-  Meetmax itself.
+- When the literature review was written, no API key was available to the build (the user's key
+  is sealed with the OS keychain / DPAPI). The measured section was run later through
+  `app/scripts/research/`, which opens the key inside Electron's `safeStorage`, in memory only.
 
 ## 1. Can a model imitate a person's style from a few samples?
 
@@ -134,10 +136,11 @@ by provider, model and plan.
 - **Language mixing.** A single profile built across languages may describe a blend. The store takes
   the most recent 12 meetings, which biases toward the language the user meets in most.
 
-## Not yet run — requires the user's provider key
+## Original experiment plan
 
-Nothing below has been executed. The API key on this machine is sealed with DPAPI and unavailable to
-the build, so the experiment is specified rather than reported.
+This was written before a key was available. A reduced version was run on 2026-12-11; see
+**Measured results** below. That run did not include the user's own blind preference, latency
+p50/p95 or a session cache-hit rate.
 
 **Goal.** Measure whether the voice block improves perceived style match, and what it costs in
 latency and tokens, without changing answer correctness.
@@ -181,6 +184,157 @@ latency and tokens, without changing answer correctness.
 shift, the description is too weak and the next experiment is few-shot examples in the prompt
 (measured for the same latency and leakage risks). If correctness drops, the block's wording is too
 strong and needs narrowing.
+
+## Measured results (2026-12-11)
+
+Real model calls on the user's own meetings, through the user's OpenRouter key. Every number here
+comes from `research-raw.json`, which holds scores, ranks, token counts and costs, with no
+transcript lines and no generated answers. Scripts: `app/scripts/research/` (`stage-voice.cjs`,
+`stage-judge-voice.cjs`, `aggregate.mjs`).
+
+### Setup
+
+- **Data.** The only stored meeting with microphone speech (41.7 min on the clock, 13.4 min of
+  speech, 100 microphone segments, 1,109 user words). The other two stored meetings have no
+  microphone channel.
+- **Training split.**
+  - Style evidence comes only from the user's lines **before segment 92**.
+  - Those lines go newest first through the app's own `selectSamples`, which gives 8 lines and 475
+    characters.
+  - That set is used both for the profile and for the few-shot arm, so the two arms see the same
+    evidence.
+- **Held out.** 10 moments after segment 92 where the other side addressed the user. They were
+  picked by hand because the STT also captured background-music lyrics on the "them" channel.
+  The user's real replies are the ground truth and are never shown to the answering model.
+- **Answer path.** The app's own code, exactly as "Answer now" sends it:
+  - `composeSystemPrompt(default prompt, auto length, "Respond in English.", block)`;
+  - `buildMessages` with the transcript up to the question, last 800 characters;
+  - the `answerUtterance` user message;
+  - `maxTokensFor("answer")` and `reasoningFor`;
+  - OpenRouter latency routing.
+- **Arms**, all in the same static slot of the system prompt:
+
+  | arm | style block |
+  | --- | --- |
+  | NONE | none |
+  | PROFILE | what was built: `voiceBlock(profile)`, with the profile written by each model itself using the app's `buildProfilePrompt` |
+  | SAMPLES | the 8 real lines under a style-only header (701 characters) |
+  | BOTH | the profile block, then the same 8 lines (about 1,250 characters) |
+
+- **Models.** `openai/gpt-oss-120b` (the user's default), `anthropic/claude-haiku-5.5` and
+  `deepseek/deepseek-v4.1-flash`: 3 models × 4 arms × 10 questions = 120 answers.
+- **Judge.** `google/gemini-4-hydrogen`, a vendor different from all three answering models.
+  - For each (model, question) it saw the four answers labelled A-D, the recent transcript, the
+    user's real reply, and the other held-out real replies.
+  - It ranked the four by how much they sound like how this user actually talks, then scored each
+    1-3 for correctness and 1-3 for brevity.
+  - Every group was judged twice, in a seeded random order and then reversed: 60 judgements per arm.
+
+### Results
+
+Pooled over all three models (60 judgements per arm; for rank, 1 is best and 4 is worst):
+
+| arm | mean rank | ranked 1st | correct (1-3) | brief (1-3) | mean prompt tokens | mean completion tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| NONE | 3.42 | 2 / 60 | 2.13 | 2.38 | 596 | 295 |
+| PROFILE (built) | 2.15 | 24 / 60 | 2.12 | 2.55 | 769 | 324 |
+| SAMPLES | 2.72 | 4 / 60 | 2.20 | 2.45 | 801 | 261 |
+| **BOTH** | **1.72** | **30 / 60** | 2.23 | 2.62 | 920 | 316 |
+
+Mean rank per model (20 judgements each):
+
+| model | NONE | PROFILE | SAMPLES | BOTH | best |
+| --- | --- | --- | --- | --- | --- |
+| openai/gpt-oss-120b | 3.30 | **1.75** | 2.95 | 2.00 | PROFILE |
+| anthropic/claude-haiku-5.5 | 3.45 | **1.55** | 3.05 | 1.95 | PROFILE |
+| deepseek/deepseek-v4.1-flash | 3.50 | 3.15 | 2.15 | **1.20** | BOTH |
+
+Head to head, counting each (model, question) group once on its mean rank over both orders, as
+better / tie / worse:
+
+| pair | all models (30 groups) | gpt-oss-120b | haiku-5.5 | deepseek-v4.1-flash |
+| --- | --- | --- | --- | --- |
+| PROFILE vs NONE | 22 / 5 / 3 | 9 / 0 / 1 | 8 / 2 / 0 | 5 / 3 / 2 |
+| SAMPLES vs NONE | 19 / 2 / 9 | 5 / 1 / 4 | 6 / 0 / 4 | 8 / 1 / 1 |
+| BOTH vs NONE | 27 / 0 / 3 | 8 / 0 / 2 | 9 / 0 / 1 | 10 / 0 / 0 |
+| BOTH vs PROFILE | 17 / 0 / 13 | 4 / 0 / 6 | 3 / 0 / 7 | 10 / 0 / 0 |
+| PROFILE vs SAMPLES | 17 / 2 / 11 | 7 / 1 / 2 | 9 / 0 / 1 | 1 / 1 / 8 |
+
+Other measurements:
+
+- **Tokens per answer**, added prompt tokens compared with NONE:
+
+  | model | PROFILE | SAMPLES | BOTH |
+  | --- | --- | --- | --- |
+  | gpt-oss-120b | +149 | +177 | +244 |
+  | haiku-5.5 | +224 | +255 | +435 |
+  | deepseek-v4.1-flash | +145 | +182 | +293 |
+
+  At gpt-oss-120b's $0.09 per 1M input tokens, the PROFILE block costs about **$0.000013 per
+  answer**. A profile build is one call: 315-428 completion tokens, $0.00023-$0.00027.
+- **Cost per answer** was $0.00014-$0.00028 in every arm. Completion length did not move
+  consistently with the block.
+- **Correctness did not drop** with any style block: pooled 2.12-2.23 against 2.13 for NONE. On
+  gpt-oss-120b it rose from 1.50 (NONE) to 2.00 (PROFILE).
+- **Content leak:** 0 of 120 answers share any 4-word sequence with the 8 sample lines, in any arm.
+- **Position bias:** in 80% of groups the judge put the same arm first in both orders.
+- **Two empty answers.** `deepseek/deepseek-v4.1-flash` returned an empty answer twice (NONE Q8,
+  PROFILE Q2): reasoning used the whole `max_tokens` budget of 900 (`finish: length`). The judge
+  ranked these last, which pulls DeepSeek's NONE and PROFILE ranks down. This is an app finding:
+  `maxTokensFor` only lifts the cap for `gpt-5`/`o*` models, so other reasoning models can hit it.
+- **Latency:** mean wall time was 1.2-2.4 s per answer in every arm, with no penalty visible from
+  the block. This was not a latency study: 10 calls per cell, latency-sorted routing, no p95.
+
+### Is the measured winner what was built?
+
+- **Pooled, no.** BOTH ranks first (mean rank 1.72 against 2.15 for PROFILE), but it beats
+  PROFILE head to head only 17-13.
+- **Per model, the picture splits.** On the user's model, `gpt-oss-120b`, and on `claude-haiku-5.5`,
+  the built design (**PROFILE**, the written style profile in the static system block) is the
+  best arm, and it beats BOTH 6-4 and 7-3. BOTH's pooled lead comes entirely from DeepSeek (10-0),
+  where PROFILE barely beats NONE and raw lines work better than the description.
+- **What holds everywhere:** any style block beats none (PROFILE 22-3, BOTH 27-3 against NONE),
+  and raw lines alone (SAMPLES) are the weakest style arm on the two models that read the
+  description well.
+- **Recommendation: keep what was built.** On the user's model PROFILE is the best arm. BOTH costs
+  about 100-200 more prompt tokens per answer and would put the user's raw sentences into every
+  answer request, which `PLAN.md` decided against (answers send only the description). Revisit
+  if a user's chosen model behaves like DeepSeek here.
+
+### Fine-tuning: ruled out
+
+Training cost is not the obstacle; availability, per-answer price and data are:
+
+- **Closed to new users.** OpenAI's pricing page says "Fine-tuning is closed to new users", and
+  lists `gpt-4.1-mini` fine-tuning at $5.00 per 1M training tokens. Fine-tuned inference is
+  **$0.80 / $3.20** per 1M input/output tokens, against $0.40 / $1.60 for base `gpt-4.1-mini`, so
+  **2× on every answer** for the life of the model
+  (https://developers.openai.com/api/docs/pricing, read 2026-12-11). The PROFILE block measured
+  above costs about $0.000013 per answer.
+- **Not enough data.** OpenAI's supervised fine-tuning guide requires at least 10 examples,
+  reports improvements from 50-100, and recommends starting with 50
+  (https://developers.openai.com/api/docs/guides/supervised-fine-tuning). This user has one
+  meeting with microphone speech: 1,109 words and roughly 10-20 usable question → reply turns once the
+  background-music noise is dropped, 10 of which were needed here as a held-out test.
+- **Training itself would be trivial.** For scale: 50 examples × about 800 tokens × 3 epochs =
+  120k training tokens, about $0.60 at $5/1M.
+- **It does not fit how the app works.** Meetmax sends answers to whatever OpenAI-compatible model
+  the user connected (here `openai/gpt-oss-120b` via OpenRouter). A per-user fine-tune would be a
+  separate hosted model that is not that model, and the profile would no longer be a file the user
+  can read, edit and delete.
+
+### Spend and limits
+
+- **Spend.** The voice part cost $0.4985: profiles $0.00075, answers $0.02736, judging $0.47035.
+  The whole research run, voice plus notes, cost $1.3014 of a $1.50 budget, matching the key's
+  OpenRouter usage delta exactly.
+- **One speaker, one informal call, 10 questions.** The user's other meetings have no microphone
+  channel. Judge rankings on 10 questions are noisy: the top arm agreed across orders in 80% of
+  groups.
+- **The judge is a model, not the user.** The primary outcome in the original plan, the user's own
+  blind preference, has not been collected.
+- **The answer layout limits style.** Answers must open with a bold sentence and then bullets
+  (`ANSWER_FORMAT`), so only wording can move.
 
 ## References
 
