@@ -223,6 +223,11 @@ export interface Settings {
   cloud: import("./cloud").CloudAccount | null
   /** The user's own OpenAI-compatible endpoint; when set, AI requests go there instead of the relay. Never synced. */
   ownKey: OwnKey | null
+  /**
+   * Own key only: a second model on the same endpoint for end-of-meeting notes and the requests pass,
+   * where accuracy matters and speed does not. Empty means the answer model does everything (today's behaviour).
+   */
+  notesModel: string
   /** The local agent bridge (127.0.0.1 only) that Meetmax's MCP server talks to. Never synced. */
   bridgeEnabled: boolean
   bridgePort: number
@@ -344,6 +349,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: DEFAULT_SHORTCUTS,
   cloud: null,
   ownKey: null,
+  notesModel: "",
   bridgeEnabled: true,
   bridgePort: DEFAULT_BRIDGE_PORT,
   onboardingDone: false
