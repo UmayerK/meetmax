@@ -18,6 +18,7 @@ import os from "node:os"
 import { execSync } from "node:child_process"
 import type { AddressInfo } from "node:net"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { voiceBlock } from "../shared/voice"
 import { ChatService } from "../electron/services/chat"
 import { Llm } from "../electron/services/llm"
 import { SettingsStore } from "../electron/services/settings"
@@ -37,6 +38,8 @@ let delayMs = DELAY_MS
 let closeAfterResponse = false
 let connections = 0
 let requests = 0
+/** System text of every completion request, so the A/B test can prove the "on" arm really carried the block. */
+const systemTexts: string[] = []
 
 const WORDS = ["**Kafka", "is", "a", "distributed", "commit", "log", "for", "event", "streams.**"]
 
@@ -59,9 +62,16 @@ let tmpDir = ""
 beforeAll(async () => {
   if (!RUN) return
   server = http.createServer((req, res) => {
-    req.resume()
+    let body = ""
+    req.on("data", (d) => (body += d))
     req.on("end", () => {
       requests++
+      if (body) {
+        try {
+          const json = JSON.parse(body) as { messages?: { role: string; content: string }[] }
+          systemTexts.push((json.messages ?? []).filter((m) => m.role === "system").map((m) => m.content).join("\n"))
+        } catch { /* not JSON */ }
+      }
       if (req.method === "GET" && req.url?.endsWith("/models")) {
         res.writeHead(200, { "Content-Type": "application/json" })
         res.end(JSON.stringify({ data: [{ id: "fake-fast" }] }))
@@ -114,7 +124,7 @@ interface RunRow {
 }
 const allRuns: RunRow[] = []
 
-function makeChat(opts: { transcript?: string; history?: number } = {}) {
+function makeChat(opts: { transcript?: string; history?: number; voice?: string; canAutoAnswer?: () => boolean } = {}) {
   const settings = new SettingsStore(path.join(tmpDir, `settings-${Math.random().toString(36).slice(2)}.json`), {
     version: "1.12.0-harness",
     platform: process.platform
@@ -124,7 +134,7 @@ function makeChat(opts: { transcript?: string; history?: number } = {}) {
     autoAnswer: "questions",
     suggestions: false,
     requestTracking: false,
-    voiceMatch: false
+    voiceMatch: Boolean(opts.voice)
   })
   const llm = new Llm(settings, PLAIN_BOX)
   const segments: TranscriptSegment[] = []
@@ -150,9 +160,9 @@ function makeChat(opts: { transcript?: string; history?: number } = {}) {
     llm,
     session,
     capture: async () => { throw new Error("not used") },
-    canAutoAnswer: () => true,
+    canAutoAnswer: opts.canAutoAnswer ?? (() => true),
     projectContext: () => "",
-    voiceBlock: () => ""
+    voiceBlock: () => opts.voice ?? ""
   })
   return { chat, llm, settings }
 }
@@ -318,4 +328,94 @@ describe.skipIf(!RUN)("speed harness: time to first visible word", () => {
     expect(allRuns.length).toBeGreaterThanOrEqual(4 * RUNS)
     commitRaw(allRuns)
   })
+})
+
+/**
+ * Two-sided Mann-Whitney U with the normal approximation and tie correction. Returns U, z and p.
+ * Small, dependency-free, and checked against a known textbook case in the test below.
+ */
+export function mannWhitney(a: number[], b: number[]): { u: number; z: number; p: number } {
+  const all = [...a.map((v) => ({ v, g: 0 })), ...b.map((v) => ({ v, g: 1 }))].sort((x, y) => x.v - y.v)
+  const ranks = new Array<number>(all.length)
+  let tieTerm = 0
+  for (let i = 0; i < all.length; ) {
+    let j = i
+    while (j + 1 < all.length && all[j + 1].v === all[i].v) j++
+    const r = (i + j + 2) / 2
+    for (let k = i; k <= j; k++) ranks[k] = r
+    const t = j - i + 1
+    tieTerm += t * t * t - t
+    i = j + 1
+  }
+  const n1 = a.length
+  const n2 = b.length
+  const r1 = all.reduce((sum, x, i) => (x.g === 0 ? sum + ranks[i] : sum), 0)
+  const u1 = r1 - (n1 * (n1 + 1)) / 2
+  const u = Math.min(u1, n1 * n2 - u1)
+  const n = n1 + n2
+  const sigma = Math.sqrt(((n1 * n2) / 12) * (n + 1 - tieTerm / (n * (n - 1))))
+  const z = sigma === 0 ? 0 : (u - (n1 * n2) / 2) / sigma
+  // Two-sided p from the standard normal (Abramowitz-Stegun 7.1.26 erf).
+  const x = Math.abs(z) / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * x)
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
+  return { u, z, p: Math.min(1, 1 - erf) }
+}
+
+/** A realistic style block: about the size the profile builder produces (shared/voice.ts caps it). */
+const VOICE_SAMPLE = voiceBlock(
+  "Talks in short, direct sentences and starts answers with \"yeah, so\" or \"honestly\". Casual, first person, " +
+    "rarely formal. Uses concrete examples from his own projects, avoids buzzwords, and ends with a quick next step " +
+    "like \"I can send that over after\". Says \"kind of\" and \"pretty much\" often; numbers stated plainly."
+)
+
+const AB_RUNS = Number(process.env.MEETMAX_SPEED_AB_RUNS ?? 30)
+
+describe("mannWhitney", () => {
+  it("matches a textbook case and finds no difference between identical samples", () => {
+    // Siegel & Castellan style example: clearly separated groups give a small p.
+    expect(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]).u).toBe(0)
+    expect(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]).p).toBeLessThan(0.02)
+    expect(mannWhitney([1, 2, 3, 4], [1, 2, 3, 4]).p).toBeGreaterThan(0.9)
+  })
+})
+
+describe.skipIf(!RUN)("voice match: first word with the feature on vs off (Mann-Whitney)", () => {
+  it("interleaves on/off runs over a warm connection and finds no real difference", async () => {
+    closeAfterResponse = false
+    delayMs = DELAY_MS
+    const off = makeChat()
+    const on = makeChat({ voice: VOICE_SAMPLE })
+    off.llm.prewarm()
+    on.llm.prewarm()
+    await new Promise((r) => setTimeout(r, 200))
+    // Warm-up pair, not recorded: the first request of each client pays JIT and pool setup.
+    await measureTyped(off.chat, -1, "warm-up")
+    await measureTyped(on.chat, -1, "warm-up")
+    const rows: RunRow[] = []
+    systemTexts.length = 0
+    for (let i = 0; i < AB_RUNS; i++) {
+      // Alternate which arm goes first so drift cannot favour one of them.
+      const order = i % 2 ? [on, off] : [off, on]
+      for (const arm of order) rows.push(await measureTyped(arm.chat, i, arm === on ? "voice-on" : "voice-off"))
+    }
+    // Every "on" request carried the style block and no "off" request did, or the comparison proves nothing.
+    const marker = "pretty much"
+    expect(systemTexts.length).toBe(2 * AB_RUNS)
+    expect(systemTexts.filter((t) => t.includes(marker)).length).toBe(AB_RUNS)
+    const a = rows.filter((r) => r.scenario === "voice-off").map((r) => r.firstWordMs)
+    const b = rows.filter((r) => r.scenario === "voice-on").map((r) => r.firstWordMs)
+    const test = mannWhitney(a, b)
+    const sOff = summarize("voice-off", rows.filter((r) => r.scenario === "voice-off"))
+    const sOn = summarize("voice-on", rows.filter((r) => r.scenario === "voice-on"))
+    console.info(`[speed] voice off p50=${sOff.firstWordMs.p50.toFixed(1)} on p50=${sOn.firstWordMs.p50.toFixed(1)} | U=${test.u} z=${test.z.toFixed(3)} p=${test.p.toFixed(4)} (n=${a.length}/${b.length})`)
+    const dir = path.resolve(import.meta.dirname, "../../docs/voice-match")
+    fs.writeFileSync(
+      path.join(dir, `speed-proof-${new Date().toISOString().replace(/[:.]/g, "-")}.json`),
+      JSON.stringify({ meta: { fixedDelayMs: DELAY_MS, runsPerArm: AB_RUNS, node: process.version, voiceBlockChars: VOICE_SAMPLE.length }, mannWhitney: test, summaries: [sOff, sOn], runs: rows }, null, 2)
+    )
+    expect(a.length).toBeGreaterThanOrEqual(20)
+    // Passes only when there is no real difference (alpha 0.05).
+    expect(test.p).toBeGreaterThan(0.05)
+  }, 180_000)
 })
