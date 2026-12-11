@@ -34,6 +34,7 @@ import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
 import { AgentsSection } from "./AgentsSection"
 import { VoiceSection } from "./VoiceSection"
+import { PlanBanner, PlanSection } from "./PlanSection"
 
 /**
  * The panel attached under the toolbar: answers, the live transcript and settings as tabs, with
@@ -139,6 +140,7 @@ export function PanelWindow() {
           <div className="flex min-w-0 flex-1 flex-col">
             {/* Both tabs stay mounted: a reply keeps streaming and scroll positions survive tab switches. */}
             <div className={cn("min-h-0 flex-1 flex-col", tab === "answers" ? "flex" : "hidden")}>
+              <PlanBanner />
               <Answers listening={session.status !== "idle"} handsFree={handsFree} autoAllowed={autoAllowed} />
             </div>
             <div className={cn("min-h-0 flex-1 flex-col", tab === "transcript" ? "flex" : "hidden")}>
@@ -985,6 +987,8 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             </SettingRow>
           </div>
         </section>
+
+        <PlanSection />
 
         <section>
           <div className="section">{t("Voice")}</div>
