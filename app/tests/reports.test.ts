@@ -57,6 +57,38 @@ describe("parseReport", () => {
     expect(s.title).toBe("")
     expect(s.keyPoints).toEqual([])
   })
+
+  it("reads a header written with a non-ASCII hyphen", () => {
+    // gpt-oss-120b writes FOLLOW-UP with U+2011; the questions used to land in Next steps.
+    const s = parseReport("**NEXT STEPS:**\n- Wait for the update\n\n**FOLLOW\u2011UP QUESTIONS:**\n- Which build?\n\n**TOPICS:**\n- games", "en")
+    expect(s.nextSteps).toEqual(["Wait for the update"])
+    expect(s.followUpQuestions).toEqual(["Which build?"])
+  })
+
+  it("does not take a section name inside prose for its header", () => {
+    const s = parseReport("**OVERVIEW:**\nA casual call. No formal decisions were recorded.\n\n**KEY POINTS:**\n- one\n\n**DECISIONS:**\n\n**ACTION ITEMS:**\n- You: send the video", "en")
+    expect(s.overview).toBe("A casual call. No formal decisions were recorded.")
+    expect(s.decisions).toEqual([])
+    expect(s.actionItems).toEqual(["You: send the video"])
+  })
+
+  it("ends an empty section at a last header with nothing after it", () => {
+    const s = parseReport("**DECISIONS:**\n\n**FOLLOW-UP QUESTIONS:**\n\n**TOPICS:**", "en")
+    expect(s.decisions).toEqual([])
+    expect(s.followUpQuestions).toEqual([])
+    expect(s.topics).toEqual([])
+  })
+
+  it("keeps a last plain line as content, not a header", () => {
+    const s = parseReport("**TOPICS:**\nbilling\nroadmap", "en")
+    expect(s.topics).toEqual(["billing", "roadmap"])
+  })
+
+  it("drops bold and italic markers inside bullets", () => {
+    const s = parseReport("**ACTION ITEMS:**\n- **You:** send the deck (Friday)\n\n**DECISIONS:**\n*None.*", "en")
+    expect(s.actionItems).toEqual(["You: send the deck (Friday)"])
+    expect(s.decisions).toEqual(["None."])
+  })
 })
 
 describe("buildReportPrompt", () => {
@@ -79,5 +111,25 @@ describe("buildReportPrompt", () => {
     for (const h of ["TITLE", "OVERVIEW", "KEY POINTS", "DECISIONS", "ACTION ITEMS", "NEXT STEPS", "FOLLOW-UP QUESTIONS", "TOPICS"]) {
       expect(prompt).toContain(`**${h}:**`)
     }
+  })
+
+  it("says who You and Them are and forbids invented items", () => {
+    const meeting: Meeting = {
+      id: "m2",
+      title: "t",
+      startTime: 0,
+      endTime: 60000,
+      duration: 60000,
+      transcript: [],
+      fullTranscriptText: "You: I'll send it Friday.",
+      language: "en",
+      status: "processing",
+      createdAt: 0,
+      updatedAt: 0
+    }
+    const prompt = buildReportPrompt(meeting)
+    expect(prompt).toContain('"You:" lines are the user')
+    expect(prompt).toContain("Never invent people, tasks, owners, dates, numbers or decisions")
+    expect(prompt).toContain('"Owner: task (deadline)"')
   })
 })
