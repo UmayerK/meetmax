@@ -190,3 +190,116 @@ describe("ProjectStore", () => {
     expect(store.contextFor(null, "x")).toBe("")
   })
 })
+
+describe("ProjectStore — a later meeting reverses a decision", () => {
+  /** A model that answers the digest call from a queue and records every prompt it was shown. */
+  function scripted(digests: ((prompt: string) => unknown)[]) {
+    const prompts: { system: string; user: string }[] = []
+    let next = 0
+    const llm = {
+      languageInstruction: () => "",
+      chat: async (messages: { role: string; content: string }[]) => {
+        const system = messages[0].content
+        const user = messages[messages.length - 1].content
+        prompts.push({ system, user })
+        if (system.includes("long-term memory")) return { text: JSON.stringify(digests[next++](user)), tokens: 10 }
+        return { text: "Billing: the fold model wrote this state line, long enough to be kept as the brief.", tokens: 10 }
+      }
+    }
+    return { llm, prompts }
+  }
+
+  const first = () => ({ title: "Plan", summary: "Agreed to ship Tuesday.", asks: [], progress: [], decisions: ["We ship Tuesday"], topics: ["release"] })
+
+  it("the model names the decision by the id it was shown; the old one is superseded everywhere", async () => {
+    const { llm, prompts } = scripted([
+      first,
+      (prompt) => {
+        // The id comes from the prompt, exactly as a real model would read it.
+        const id = /- \[(dec_[^\]]+)\] We ship Tuesday/.exec(prompt)?.[1]
+        return { title: "Replan", summary: "Release moved.", asks: [], progress: [], decisions: [{ text: "Hold the release for the audit", reverses: id }], topics: [] }
+      }
+    ])
+    const s = new ProjectStore({ llm: llm as never, meetings, settings: {} as never, dir })
+    const created = s.create("Billing")
+    meetings.save(meeting("r1"))
+    await s.processMeeting("r1")
+    meetings.save(meeting("r2", { startTime: Date.UTC(2026, 1, 9, 9, 0, 0), title: "Replan" }))
+    const result = await s.processMeeting("r2")
+
+    const digestPrompt = prompts.filter((p) => p.system.includes("long-term memory"))[1].user
+    expect(digestPrompt).toMatch(/DECISIONS IN FORCE IN THIS PROJECT:\n- \[dec_\w+\] We ship Tuesday/)
+    expect(result?.changes).toContainEqual(expect.objectContaining({ kind: "decision-reversed", reversedText: "We ship Tuesday" }))
+    // The rolling state is told to drop what is no longer true.
+    const fold = prompts.filter((p) => !p.system.includes("long-term memory")).pop()!.user
+    expect(fold).toContain('NO LONGER TRUE')
+    expect(fold).toContain('"We ship Tuesday" → now: "Hold the release for the audit"')
+
+    const view = s.view(created.id)!
+    const old = view.decisions.find((d) => d.text === "We ship Tuesday")!
+    const now = view.decisions.find((d) => d.text === "Hold the release for the audit")!
+    expect(old).toMatchObject({ status: "superseded", supersededBy: now.id, supersededMeetingId: "r2", supersededAt: Date.UTC(2026, 1, 9, 9, 0, 0) })
+    expect(now.status).toBe("live")
+    // The stored digest keeps what the model said, for the detail view.
+    expect(view.digests.find((d) => d.meetingId === "r2")?.reversals?.[0].text).toBe("Hold the release for the audit")
+
+    const context = s.contextFor(created.id, "when do we ship?")
+    expect(context).toContain("Hold the release for the audit")
+    expect(context).not.toContain("We ship Tuesday")
+
+    // And it survives a restart.
+    const again = new ProjectStore({ llm: llm as never, meetings, settings: {} as never, dir })
+    expect(again.get(created.id)?.decisions.find((d) => d.text === "We ship Tuesday")?.status).toBe("superseded")
+  })
+
+  it("falls back to the deterministic match when the model returns a plain string", async () => {
+    const { llm } = scripted([first, () => ({ title: "Replan", summary: "", asks: [], progress: [], decisions: ["We are not shipping on Tuesday"], topics: [] })])
+    const s = new ProjectStore({ llm: llm as never, meetings, settings: {} as never, dir })
+    const created = s.create("Billing")
+    meetings.save(meeting("f1"))
+    await s.processMeeting("f1")
+    meetings.save(meeting("f2", { startTime: Date.UTC(2026, 1, 9, 9, 0, 0) }))
+    await s.processMeeting("f2")
+    const memory = s.memory(created.id)!
+    expect(memory.decisions.map((d) => [d.text, d.status])).toEqual([
+      ["We are not shipping on Tuesday", "live"],
+      ["We ship Tuesday", "superseded"]
+    ])
+    expect(memory.decisions[1].supersededByText).toBe("We are not shipping on Tuesday")
+    expect(s.contextFor(created.id, "ship")).not.toContain("We ship Tuesday")
+  })
+})
+
+describe("ProjectStore.memory — what agents may read", () => {
+  it("resolves by id, by name (any case) or the active project, and returns null otherwise", async () => {
+    const billing = store.create("Billing")
+    const hiring = store.create("Hiring")
+    expect(store.memory()?.id).toBe(billing.id)
+    expect(store.memory(hiring.id)?.name).toBe("Hiring")
+    expect(store.memory("hiring")?.id).toBe(hiring.id)
+    expect(store.memory("Hir")?.id).toBe(hiring.id)
+    expect(store.memory("nope")).toBeNull()
+    expect(store.memory(billing.id)?.active).toBe(true)
+    expect(store.memory(hiring.id)?.active).toBe(false)
+  })
+
+  it("adds nothing from a local-only meeting, and drops a meeting later switched to local-only", async () => {
+    const created = store.create("Billing")
+    meetings.save(meeting("p1", { title: "Shared sync", fullTranscriptText: "Them: TRANSCRIPT_ONLY_MARKER push the billing fix by Friday" }))
+    await store.processMeeting("p1")
+    meetings.save(meeting("p2", { title: "Secret sync", localOnly: true, fullTranscriptText: "Them: secret plan" }))
+    expect(await store.processMeeting("p2")).toBeNull()
+    let memory = store.memory(created.id)!
+    expect(memory.meetings.map((m) => m.meetingId)).toEqual(["p1"])
+    expect(JSON.stringify(memory)).not.toContain("secret")
+    // No transcript, ever.
+    expect(JSON.stringify(memory)).not.toContain("TRANSCRIPT_ONLY_MARKER")
+    expect(memory.asks[0]).not.toHaveProperty("quote")
+
+    meetings.save({ ...meetings.get("p1")!, localOnly: true })
+    memory = store.memory(created.id)!
+    expect(memory.meetings).toEqual([])
+    expect(memory.totals.meetings).toBe(0)
+  })
+})
+

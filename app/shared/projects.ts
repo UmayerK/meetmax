@@ -29,11 +29,32 @@ export interface ProjectAsk {
   closedAt?: number
 }
 
+/**
+ * A decision stays on record after a later meeting overturns it ("we're NOT shipping Tuesday"),
+ * so a view can show it struck through; only `live` ones reach an answer or the state line.
+ */
+export type DecisionStatus = "live" | "superseded"
+
 export interface ProjectDecision {
   id: string
   text: string
   at: number
   meetingId: string
+  status: DecisionStatus
+  /** The decision that replaced this one. */
+  supersededBy?: string
+  /** When it was overturned (the reversing meeting's time). */
+  supersededAt?: number
+  /** The meeting that overturned it. */
+  supersededMeetingId?: string
+}
+
+/** The model saying a decision of this meeting overturns one already on record. */
+export interface DecisionReversal {
+  /** The new decision, as it appears in the digest's `decisions`. */
+  text: string
+  /** The earlier decision's id (preferred) or its wording. */
+  reverses: string
 }
 
 export interface ProjectProgress {
@@ -73,6 +94,8 @@ export interface MeetingDigest {
   asks: { text: string; due?: string | null; quote?: string; timestamp?: string | null }[]
   progress: string[]
   decisions: string[]
+  /** Decisions of this meeting that overturn earlier ones, when the model said so. */
+  reversals?: DecisionReversal[]
   topics: string[]
 }
 
@@ -113,9 +136,12 @@ export interface ProjectView extends Project {
 }
 
 export interface ProjectChange {
-  kind: "ask-new" | "ask-repeat" | "ask-done" | "decision" | "progress" | "meeting"
+  kind: "ask-new" | "ask-repeat" | "ask-done" | "decision" | "decision-reversed" | "progress" | "meeting"
   text: string
   id?: string
+  /** decision-reversed: the decision that was overturned. */
+  reversedId?: string
+  reversedText?: string
 }
 
 export type IdFactory = (prefix: string) => string
@@ -217,13 +243,107 @@ export function prune(project: Project): void {
     return [...open.slice(0, CAPS.asks), ...closed.slice(0, Math.max(0, CAPS.asks - Math.min(open.length, CAPS.asks)))]
   }
   project.asks = keep(project.asks)
-  project.decisions = project.decisions.sort((a, b) => b.at - a.at).slice(0, CAPS.decisions)
+  // History is kept, but never at the cost of a decision still in force.
+  const byAt = (a: ProjectDecision, b: ProjectDecision): number => b.at - a.at
+  const live = project.decisions.filter((d) => d.status !== "superseded").sort(byAt)
+  const gone = project.decisions.filter((d) => d.status === "superseded").sort((a, b) => (b.supersededAt ?? b.at) - (a.supersededAt ?? a.at))
+  project.decisions = [...live, ...gone].slice(0, CAPS.decisions).sort(byAt)
   project.progress = project.progress.sort((a, b) => b.at - a.at).slice(0, CAPS.progress)
   project.topics = project.topics
     .sort((a, b) => b.weight - a.weight || b.lastAt - a.lastAt)
     .slice(0, CAPS.topics)
     .map((tp) => ({ ...tp, meetingIds: tp.meetingIds.slice(-40) }))
   project.meetings = project.meetings.sort((a, b) => b.at - a.at).slice(0, CAPS.meetings)
+}
+
+/** Decisions still in force, newest first. */
+export function liveDecisions(project: Pick<Project, "decisions">): ProjectDecision[] {
+  return project.decisions.filter((d) => d.status !== "superseded").sort((a, b) => b.at - a.at)
+}
+
+/**
+ * Words that turn a decision around. Checked on normText output, where "don't" is "don t" and
+ * "we're NOT" is "we re not".
+ */
+const NEGATION = /\b(not|no|never|nor|cannot|(?:don|doesn|didn|won|isn|aren|wasn|weren|can|shouldn|wouldn) t|dont|wont|isnt|arent|cant|no longer)\b/
+const CHANGE = /\b(instead|anymore|rather than|revers(?:e|ed|ing)|revert(?:ed)?|cancel(?:l?ed)?|scrap(?:ped)?|abandon(?:ed)?|postpone[ds]?|delay(?:ed)?|pushed back|called off|after all|scratch that|no longer)\b/
+const POLARITY_WORDS = new Set(
+  ("not no never nor cannot dont wont isnt arent cant longer instead anymore rather reverse reversed revert reverted cancel cancelled canceled " +
+    "scrap scrapped abandon abandoned postpone postponed postpones delay delayed pushed back called off after all scratch actually going gonna").split(" ")
+)
+
+/** "shipping", "shipped" and "ships" all compare as "ship". */
+function stem(word: string): string {
+  let w = word.replace(/(ing|ed|es|s|e)$/, "")
+  if (w.length > 3 && /([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1)
+  return w.length >= 3 ? w : word
+}
+
+/** What a decision is about, with the words that flip it removed. */
+export function decisionSubject(text: string): string[] {
+  return [...new Set(tokens(text).filter((w) => !POLARITY_WORDS.has(w)).map(stem))]
+}
+
+function subjectOverlap(a: string, b: string): number {
+  const sa = decisionSubject(a)
+  const sb = new Set(decisionSubject(b))
+  if (sa.length === 0 || sb.size === 0) return 0
+  let shared = 0
+  for (const w of sa) if (sb.has(w)) shared += 1
+  return shared / Math.min(sa.length, sb.size)
+}
+
+function negated(text: string): boolean {
+  return NEGATION.test(normText(text))
+}
+
+/** Same subject and the same direction: the one decision recorded twice. */
+function sameDecision(a: string, b: string): boolean {
+  if (negated(a) !== negated(b)) return false
+  return similarity(a, b) >= 0.8 || normText(a) === normText(b)
+}
+
+/**
+ * The deterministic fallback for a reversal the model did not flag: an earlier live decision on the
+ * same subject that this one negates ("we ship Tuesday" / "we're not shipping Tuesday") or changes
+ * ("we ship Thursday instead"). Only decisions taken at or before `at` can be overturned.
+ */
+export function findReversed(project: Pick<Project, "decisions">, text: string, at: number): ProjectDecision | null {
+  const flips = negated(text)
+  const changes = CHANGE.test(normText(text))
+  let best: ProjectDecision | null = null
+  let bestScore = 0
+  for (const d of liveDecisions(project)) {
+    if (d.at > at) continue
+    const overlap = subjectOverlap(text, d.text)
+    const opposite = flips !== negated(d.text)
+    // A flip needs the subject to match; a change ("instead", "moved to") may differ in the detail.
+    const hit = (opposite && overlap >= 0.67) || (changes && !opposite && overlap >= 0.5 && !sameDecision(text, d.text))
+    if (hit && overlap > bestScore) {
+      best = d
+      bestScore = overlap
+    }
+  }
+  return best
+}
+
+/** What the model's `reverses` points at: an id first, else the closest live wording. */
+function resolveDecision(project: Project, ref: string, at: number): ProjectDecision | null {
+  const key = ref.trim()
+  if (!key) return null
+  const byId = project.decisions.find((d) => d.id === key)
+  if (byId) return byId.status === "superseded" || byId.at > at ? null : byId
+  let best: ProjectDecision | null = null
+  let bestScore = 0
+  for (const d of liveDecisions(project)) {
+    if (d.at > at) continue
+    const score = Math.max(similarity(key, d.text), subjectOverlap(key, d.text))
+    if (score > bestScore) {
+      best = d
+      bestScore = score
+    }
+  }
+  return bestScore >= 0.5 ? best : null
 }
 
 /**
@@ -310,12 +430,25 @@ export function applyDigest(
   }
 
   for (const line of digest.decisions) {
-    const text = line.trim()
+    const text = line.trim().slice(0, 240)
     if (!text) continue
-    const already = project.decisions.some((d) => similarity(d.text, text) >= 0.8)
-    if (already) continue
-    project.decisions.push({ id: nextId("dec"), text: text.slice(0, 240), at, meetingId })
-    changes.push({ kind: "decision", text: text.slice(0, 240) })
+    // Re-folding a meeting already on record changes nothing, even after a later reversal.
+    if (project.decisions.some((d) => d.meetingId === meetingId && sameDecision(d.text, text))) continue
+    // The same decision taken again, still in force: one entry.
+    if (liveDecisions(project).some((d) => sameDecision(d.text, text))) continue
+    const explicit = digest.reversals?.find((r) => normText(r.text) === normText(text) || similarity(r.text, text) >= 0.8)
+    const target = (explicit ? resolveDecision(project, explicit.reverses, at) : null) ?? findReversed(project, text, at)
+    const decision: ProjectDecision = { id: nextId("dec"), text, at, meetingId, status: "live" }
+    project.decisions.push(decision)
+    if (target) {
+      target.status = "superseded"
+      target.supersededBy = decision.id
+      target.supersededAt = at
+      target.supersededMeetingId = meetingId
+      changes.push({ kind: "decision-reversed", text, id: decision.id, reversedId: target.id, reversedText: target.text })
+    } else {
+      changes.push({ kind: "decision", text, id: decision.id })
+    }
   }
 
   for (const label of digest.topics) upsertTopic(project, label, at, meetingId, nextId)
@@ -341,6 +474,10 @@ export function fallbackBrief(project: Project): string {
   }
   if (open.length > 0) {
     lines.push(`Open: ${open.slice(0, 6).map((a) => a.text).join("; ")}.`)
+  }
+  const decided = liveDecisions(project).slice(0, 4)
+  if (decided.length > 0) {
+    lines.push(`Decided: ${decided.map((d) => d.text).join("; ")}.`)
   }
   if (recent.length > 0) {
     lines.push(`Recently: ${recent.map((m) => m.summary || m.title).filter(Boolean).join(" ")}`.slice(0, 400))
@@ -410,7 +547,9 @@ export function buildProjectContext(project: Project, options: ContextOptions = 
     project.decisions.length > 0 ||
     project.topics.length > 0 ||
     project.meetings.length > 0
-  if (!hasMemory) return ""
+  // An attached repository is memory too: a new project knows its code before its first meeting.
+  const hasExtra = (options.extra ?? []).some((e) => e.body.trim())
+  if (!hasMemory && !hasExtra) return ""
 
   push(`PROJECT: ${project.name}`, project.brief ? project.brief : fallbackBrief(project))
 
@@ -428,8 +567,10 @@ export function buildProjectContext(project: Project, options: ContextOptions = 
   if (project.progress.length > 0) {
     push("RECENT PROGRESS YOU REPORTED", project.progress.slice(0, 6).map((p) => `- [${new Date(p.at).toISOString().slice(0, 10)}] ${p.text}`).join("\n"))
   }
-  if (project.decisions.length > 0) {
-    push("DECISIONS ON RECORD", project.decisions.slice(0, 6).map((d) => `- [${new Date(d.at).toISOString().slice(0, 10)}] ${d.text}`).join("\n"))
+  // Only decisions still in force: an overturned one would have the model repeat the old plan.
+  const decided = liveDecisions(project)
+  if (decided.length > 0) {
+    push("DECISIONS ON RECORD", decided.slice(0, 6).map((d) => `- [${new Date(d.at).toISOString().slice(0, 10)}] ${d.text}`).join("\n"))
   }
   for (const extra of options.extra ?? []) push(extra.title, extra.body)
 
@@ -454,9 +595,18 @@ export function formatProjectForAgent(project: Project): string {
     lines.push("", "Progress (newest first):")
     for (const p of project.progress.slice(0, 25)) lines.push(`- ${day(p.at)} ${p.text}${p.askId ? ` (closed ${p.askId})` : ""}`)
   }
-  if (project.decisions.length > 0) {
-    lines.push("", "Decisions:")
-    for (const d of project.decisions.slice(0, 20)) lines.push(`- ${day(d.at)} ${d.text}`)
+  const decided = liveDecisions(project)
+  if (decided.length > 0) {
+    lines.push("", "Decisions in force:")
+    for (const d of decided.slice(0, 20)) lines.push(`- ${day(d.at)} ${d.text}`)
+  }
+  const overturned = project.decisions.filter((d) => d.status === "superseded").sort((a, b) => (b.supersededAt ?? b.at) - (a.supersededAt ?? a.at))
+  if (overturned.length > 0) {
+    lines.push("", "Overturned decisions (no longer true):")
+    for (const d of overturned.slice(0, 10)) {
+      const by = project.decisions.find((x) => x.id === d.supersededBy)
+      lines.push(`- ${day(d.at)} ${d.text} — superseded${d.supersededAt ? ` ${day(d.supersededAt)}` : ""}${by ? ` by "${by.text}"` : ""}`)
+    }
   }
   if (project.topics.length > 0) {
     lines.push("", "Topics:")
@@ -467,6 +617,106 @@ export function formatProjectForAgent(project: Project): string {
     for (const m of project.meetings.slice(0, 15)) lines.push(`- ${day(m.at)} ${m.title || "(untitled)"}${m.summary ? ` — ${m.summary}` : ""}`)
   }
   return lines.join("\n")
+}
+
+/** Caps on what the bridge hands an agent, so one call stays a few KB however old the project. */
+export const MEMORY_LIMITS = { openAsks: 40, closedAsks: 10, decisions: 30, superseded: 15, topics: 20, meetings: 10, maxMeetings: 30 }
+
+/**
+ * One project's memory as an agent reads it over the local bridge. Built only from what the project
+ * already stored: no transcript is read, and nothing about the user's voice is in it.
+ */
+export interface ProjectMemory {
+  id: string
+  name: string
+  active: boolean
+  /** The rolling state line, or the deterministic one when no model has written it yet. */
+  state: string
+  /** Paths, plus branch and last commit when the app has already read the repository. */
+  repos: { path: string; name: string; branch: string | null; lastCommit: string | null }[]
+  stats: { meetings: number; hours: number; lastMeetingAt: string | null }
+  asks: { id: string; text: string; status: AskStatus; due: string | null; timesAsked: number; firstAt: string; lastAt: string }[]
+  decisions: {
+    id: string
+    text: string
+    at: string
+    status: DecisionStatus
+    supersededBy?: string
+    supersededByText?: string
+    supersededAt?: string
+  }[]
+  topics: { label: string; weight: number; lastAt: string }[]
+  meetings: { meetingId: string; title: string; at: string }[]
+  /** How many items each list held before the caps, so an agent knows when it sees a slice. */
+  totals: { openAsks: number; closedAsks: number; decisions: number; superseded: number; topics: number; meetings: number }
+}
+
+export function projectMemory(
+  project: Project,
+  options: {
+    active?: boolean
+    meetings?: number
+    hideMeeting?: (meetingId: string) => boolean
+    repoInfo?: (repo: string) => { branch: string | null; lastCommit: string | null } | null
+  } = {}
+): ProjectMemory {
+  const iso = (at: number): string => new Date(at || 0).toISOString()
+  const L = MEMORY_LIMITS
+  const meetingCap = Math.min(Math.max(Math.floor(options.meetings ?? L.meetings) || L.meetings, 1), L.maxMeetings)
+  const open = project.asks.filter((a) => a.status === "open").sort((a, b) => b.lastAt - a.lastAt)
+  const closed = project.asks.filter((a) => a.status !== "open").sort((a, b) => (b.closedAt ?? b.lastAt) - (a.closedAt ?? a.lastAt))
+  const live = liveDecisions(project)
+  const gone = project.decisions.filter((d) => d.status === "superseded").sort((a, b) => (b.supersededAt ?? b.at) - (a.supersededAt ?? a.at))
+  const byId = new Map(project.decisions.map((d) => [d.id, d]))
+  const meetings = project.meetings
+    .filter((m) => !options.hideMeeting?.(m.meetingId))
+    .sort((a, b) => b.at - a.at)
+  const ask = (a: ProjectAsk): ProjectMemory["asks"][number] => ({
+    id: a.id,
+    text: a.text,
+    status: a.status,
+    due: a.due ?? null,
+    timesAsked: Math.max(1, a.meetingIds.length),
+    firstAt: iso(a.firstAt),
+    lastAt: iso(a.lastAt)
+  })
+  const decision = (d: ProjectDecision): ProjectMemory["decisions"][number] => {
+    const out: ProjectMemory["decisions"][number] = { id: d.id, text: d.text, at: iso(d.at), status: d.status }
+    if (d.status === "superseded") {
+      if (d.supersededBy) out.supersededBy = d.supersededBy
+      const by = d.supersededBy ? byId.get(d.supersededBy) : undefined
+      if (by) out.supersededByText = by.text
+      if (d.supersededAt) out.supersededAt = iso(d.supersededAt)
+    }
+    return out
+  }
+  return {
+    id: project.id,
+    name: project.name,
+    active: options.active === true,
+    state: (project.brief || fallbackBrief(project)).slice(0, BRIEF_MAX),
+    repos: project.repos.slice(0, 8).map((repo) => {
+      const info = options.repoInfo?.(repo) ?? null
+      return { path: repo, name: repo.split(/[\\/]/).filter(Boolean).pop() ?? repo, branch: info?.branch ?? null, lastCommit: info?.lastCommit ?? null }
+    }),
+    stats: {
+      meetings: project.stats.meetings,
+      hours: project.stats.hours,
+      lastMeetingAt: project.stats.lastMeetingAt ? iso(project.stats.lastMeetingAt) : null
+    },
+    asks: [...open.slice(0, L.openAsks), ...closed.slice(0, L.closedAsks)].map(ask),
+    decisions: [...live.slice(0, L.decisions), ...gone.slice(0, L.superseded)].map(decision),
+    topics: project.topics.slice(0, L.topics).map((t) => ({ label: t.label, weight: t.weight, lastAt: iso(t.lastAt) })),
+    meetings: meetings.slice(0, meetingCap).map((m) => ({ meetingId: m.meetingId, title: m.title, at: iso(m.at) })),
+    totals: {
+      openAsks: open.length,
+      closedAsks: closed.length,
+      decisions: live.length,
+      superseded: gone.length,
+      topics: project.topics.length,
+      meetings: meetings.length
+    }
+  }
 }
 
 /** JSON from a model, tolerating fences and stray prose. */
@@ -496,6 +746,22 @@ export function parseDigest(text: string, meetingId: string, at: number, title: 
         }))
         .slice(0, 30)
     : []
+  // A decision is a string, or { text, reverses } when it overturns one already on record.
+  const decisions: string[] = []
+  const reversals: DecisionReversal[] = []
+  for (const item of Array.isArray(raw.decisions) ? raw.decisions.slice(0, 20) : []) {
+    if (typeof item === "string") {
+      if (item.trim()) decisions.push(item.trim().slice(0, 240))
+      continue
+    }
+    if (!item || typeof item !== "object") continue
+    const d = item as Record<string, unknown>
+    const text = typeof d.text === "string" ? d.text.trim().slice(0, 240) : ""
+    if (!text) continue
+    decisions.push(text)
+    const ref = typeof d.reverses === "string" ? d.reverses.trim() : ""
+    if (ref && ref.toLowerCase() !== "null") reversals.push({ text, reverses: ref.slice(0, 240) })
+  }
   return {
     meetingId,
     at,
@@ -503,14 +769,22 @@ export function parseDigest(text: string, meetingId: string, at: number, title: 
     summary: String(raw.summary ?? "").slice(0, 240),
     asks,
     progress: list(raw.progress),
-    decisions: list(raw.decisions),
+    decisions,
+    ...(reversals.length > 0 ? { reversals } : {}),
     topics: list(raw.topics)
   }
 }
 
 /** The prompt that turns a finished transcript into one digest. */
-export function buildDigestPrompt(transcript: string, projectName: string, openAsks: string[], title: string): string {
+export function buildDigestPrompt(
+  transcript: string,
+  projectName: string,
+  openAsks: string[],
+  title: string,
+  decisions: { id: string; text: string }[] = []
+): string {
   const open = openAsks.length > 0 ? openAsks.map((a) => `- ${a}`).join("\n") : "(none yet)"
+  const decided = decisions.length > 0 ? decisions.map((d) => `- [${d.id}] ${d.text}`).join("\n") : "(none yet)"
   return `This is the transcript of one meeting in the "${projectName}" project. "You" is the user; every other speaker is the other side (manager, client, colleague).
 
 TRANSCRIPT:
@@ -521,26 +795,39 @@ ${transcript}
 ASKS ALREADY OPEN IN THIS PROJECT:
 ${open}
 
+DECISIONS IN FORCE IN THIS PROJECT:
+${decided}
+
 Summarise this meeting for the project's long-term memory. Reply with ONLY this JSON:
 {
   "title": "${title.replace(/"/g, "'")}",
   "summary": "2-3 sentences: what this meeting was about and where it landed",
   "asks": [{ "text": "short imperative task the other side asked of the user", "quote": "their exact words", "timestamp": "mm:ss", "due": "deadline as said, or null" }],
   "progress": ["work the user says is done, shipped, fixed or decided to skip"],
-  "decisions": ["decisions that were actually agreed, not suggestions"],
+  "decisions": ["decisions that were actually agreed, not suggestions", { "text": "a decision that overturns one in force above", "reverses": "that decision's id, e.g. dec_ab12" }],
   "topics": ["3-8 short labels: products, systems, people, features that were discussed"]
 }
 
 Rules:
 - asks: only what the OTHER side asked the USER to do, including ones the user accepted. Reuse the exact wording of an ask already open above so it is recognised as the same item.
 - progress: only what is reported as finished or dropped, with enough words to match the ask it closes.
-- decisions: only settled outcomes ("we ship Tuesday"), never open questions.
+- decisions: only settled outcomes ("we ship Tuesday"), never open questions. Plain strings, except when this meeting reverses or changes a decision in force above ("we're NOT shipping Tuesday", "Thursday instead"): then write { "text": the new outcome, "reverses": the old decision's id }.
 - topics: short noun phrases, 1-3 words, no sentences.
 - Nothing to report: use empty arrays.`
 }
 
 /** The prompt that folds the new digest into the rolling state line. */
-export function buildFoldPrompt(projectName: string, previousBrief: string, digest: MeetingDigest): string {
+export function buildFoldPrompt(
+  projectName: string,
+  previousBrief: string,
+  digest: MeetingDigest,
+  reversed: { old: string; now: string }[] = [],
+  inForce: string[] = []
+): string {
+  const overturned = reversed.length > 0
+    ? `\nNO LONGER TRUE (overturned in this meeting; remove them from the note):\n${reversed.map((r) => `- "${r.old}" → now: "${r.now}"`).join("\n")}\n`
+    : ""
+  const standing = inForce.length > 0 ? `\nDecisions in force: ${inForce.join("; ")}\n` : ""
   return `You maintain a short state-of-play note for the "${projectName}" project, so the assistant knows where things stand before the next meeting.
 
 CURRENT NOTE:
@@ -553,7 +840,7 @@ ${digest.summary}
 Asks: ${digest.asks.map((a) => a.text).join("; ") || "(none)"}
 Progress: ${digest.progress.join("; ") || "(none)"}
 Decisions: ${digest.decisions.join("; ") || "(none)"}
-
+${overturned}${standing}
 Rewrite the note in at most ${BRIEF_MAX} characters, present tense, dense, no bullet points, no preamble. Keep what still matters, drop what is now done, add what changed. Start with the project name and where it stands.`
 }
 
@@ -604,7 +891,20 @@ export function normalizeProject(raw: unknown): Project | null {
     }))
   base.decisions = arr(p.decisions)
     .filter((d): d is Record<string, unknown> => Boolean(d) && typeof d === "object" && typeof (d as Record<string, unknown>).text === "string")
-    .map((d) => ({ id: str(d.id) || "dec", text: str(d.text), at: num(d.at), meetingId: str(d.meetingId) }))
+    .map((d) => {
+      const out: ProjectDecision = {
+        id: str(d.id) || "dec",
+        text: str(d.text),
+        at: num(d.at),
+        meetingId: str(d.meetingId),
+        // Files written before reversals existed have no status: every decision was live.
+        status: d.status === "superseded" ? "superseded" : "live"
+      }
+      if (typeof d.supersededBy === "string") out.supersededBy = d.supersededBy
+      if (typeof d.supersededAt === "number") out.supersededAt = d.supersededAt
+      if (typeof d.supersededMeetingId === "string") out.supersededMeetingId = d.supersededMeetingId
+      return out
+    })
   base.progress = arr(p.progress)
     .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object" && typeof (x as Record<string, unknown>).text === "string")
     .map((x) => ({
