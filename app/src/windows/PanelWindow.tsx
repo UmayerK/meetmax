@@ -276,6 +276,8 @@ function Suggestions({ state, onOff }: { state: SuggestionsState; onOff: () => v
 
 function Answers({ listening, handsFree, autoAllowed }: { listening: boolean; handsFree: boolean; autoAllowed: boolean }) {
   const [history, setHistory] = useState<ChatMessage[]>([])
+  /** Which question's thread is open; null shows the whole conversation. */
+  const [threadId, setThreadId] = useState<string | null>(null)
   const [stream, setStream] = useState<ChatChunk | null>(null)
   const [busy, setBusy] = useState(false)
   const [input, setInput] = useState("")
@@ -335,9 +337,47 @@ function Answers({ listening, handsFree, autoAllowed }: { listening: boolean; ha
     inputRef.current?.focus()
   }
 
+  const threads = groupThreads(history)
+  const thread = threadId ? threads.find((x) => x.id === threadId) ?? null : null
+  const shown = thread ? thread.items : history
+  // A stream belongs to the newest question; when an older thread is open it would be off-topic.
+  const showStream = !thread || thread.id === threads[threads.length - 1]?.id
+
   return (
     <>
-      <div ref={listRef} className="scroll min-h-0 flex-1 space-y-1.5 px-2.5 py-2">
+      <div className="flex min-h-0 flex-1">
+        {threads.length > 1 && (
+          <div className="flex w-[128px] shrink-0 flex-col border-r border-[var(--hairline)]">
+            <button
+              type="button"
+              onClick={() => setThreadId(null)}
+              className={cn(
+                "border-b border-[var(--hairline)] px-2 py-1.5 text-left text-[10.5px] uppercase tracking-wide",
+                threadId === null ? "text-[var(--ink)]" : "text-[var(--ink-3)] hover:text-[var(--ink-2)]"
+              )}
+            >
+              {t("All")} <span className="text-[var(--ink-3)]">{history.length}</span>
+            </button>
+            <div className="scroll min-h-0 flex-1">
+              {threads.map((th) => (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => setThreadId(threadId === th.id ? null : th.id)}
+                  title={th.question}
+                  className={cn(
+                    "w-full border-b border-white/[0.04] px-2 py-1.5 text-left text-[10.5px] leading-snug transition-colors hover:bg-white/[0.05]",
+                    threadId === th.id ? "bg-white/[0.07] text-[var(--ink)]" : "text-[var(--ink-2)]"
+                  )}
+                >
+                  <span className="line-clamp-2">{th.question || t("(heard)")}</span>
+                  {th.answers > 1 && <span className="ml-1 text-[10px] text-[var(--ink-3)]">{th.answers}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div ref={listRef} className="scroll min-h-0 flex-1 space-y-1.5 px-2.5 py-2">
         {history.length === 0 && !stream && (
           <div className="flex flex-col items-center gap-2.5 px-6 pb-6 pt-10 text-center">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.08]">
@@ -352,14 +392,15 @@ function Answers({ listening, handsFree, autoAllowed }: { listening: boolean; ha
             </p>
           </div>
         )}
-        {history.map((m) => <Message key={m.id} message={m} />)}
-        {stream && (
+        {shown.map((m) => <Message key={m.id} message={m} />)}
+        {stream && showStream && (
           <div className={ANSWER}>
             <Markdown text={stream.text} />
             <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-white/70 align-middle" />
           </div>
         )}
-        {busy && !stream && <p className="animate-pulse px-1 text-[11px] text-[var(--ink-3)]">{t("Thinking…")}</p>}
+        {busy && !stream && showStream && <p className="animate-pulse px-1 text-[11px] text-[var(--ink-3)]">{t("Thinking…")}</p>}
+        </div>
       </div>
 
       {listening && heard && (
@@ -706,6 +747,30 @@ function OwnKeyForm({
 }
 
 const ANSWER = "rounded-lg bg-[#132238] px-3 py-2 ring-1 ring-inset ring-sky-300/10"
+
+interface QuestionThread {
+  id: string
+  question: string
+  items: ChatMessage[]
+  answers: number
+}
+
+/** Split the conversation into one thread per question: heard or typed, with the answers after it. */
+function groupThreads(history: ChatMessage[]): QuestionThread[] {
+  const threads: QuestionThread[] = []
+  for (const m of history) {
+    const asks = m.role === "user" && (m.kind === "text" || m.kind === "auto")
+    if (asks || threads.length === 0) {
+      const question = asks ? m.text.trim() : ""
+      threads.push({ id: m.id, question, items: asks ? [] : [m], answers: 0 })
+      if (!asks) continue
+    }
+    const thread = threads[threads.length - 1]
+    thread.items.push(m)
+    if (m.role === "assistant" && m.kind !== "error") thread.answers += 1
+  }
+  return threads.filter((x) => x.question)
+}
 
 function Message({ message }: { message: ChatMessage }) {
   const [copied, setCopied] = useState(false)
