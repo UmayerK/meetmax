@@ -13,16 +13,19 @@ import {
   emptyProject,
   fallbackBrief,
   formatProjectForAgent,
+  liveDecisions,
   normalizeProject,
   parseDigest,
+  projectMemory,
   type MeetingDigest,
   type Project,
   type ProjectChange,
+  type ProjectMemory,
   type ProjectSummary,
   type ProjectView
 } from "../../shared/projects"
 import type { LedgerView } from "../../shared/requests"
-import { formatDigest, repoDigest } from "./repo"
+import { repoDigest, type RepoDigest } from "./repo"
 import { timedTranscript } from "./requests"
 import type { Llm } from "./llm"
 import type { MeetingStore } from "./meetings"
@@ -54,6 +57,19 @@ const VIEW_DIGESTS = 40
 /** A digest line is small, but a project can run for years; never read the whole file blindly. */
 const DIGEST_TAIL_BYTES = 512 * 1024
 
+/** A repository block older than this is rebuilt in the background, never while answering. */
+const REPO_TTL_MS = 5 * 60_000
+/** How much one repository may add to an answer's context. */
+const REPO_BLOCK_MAX = 700
+
+export interface RepoBlock {
+  /** Empty when the path is not a git checkout (moved, deleted, never was): it then adds nothing. */
+  body: string
+  branch: string | null
+  lastCommit: string | null
+  at: number
+}
+
 const newId = (prefix: string): string => `${prefix}_${randomUUID().replace(/-/g, "").slice(0, 10)}`
 
 /**
@@ -72,6 +88,9 @@ export class ProjectStore extends EventEmitter {
   private readonly busy = new Set<string>()
   /** One in-flight pipeline per project, so concurrent meetings never fold into a stale copy. */
   private readonly chains = new Map<string, Promise<unknown>>()
+  /** What each attached repository adds to an answer, built off the answer path. */
+  private readonly repoBlocks = new Map<string, RepoBlock>()
+  private readonly repoRefresh = new Map<string, Promise<void>>()
 
   constructor(private readonly deps: Deps) {
     super()
@@ -179,6 +198,8 @@ export class ProjectStore extends EventEmitter {
     project.repos = [...new Set(repos.map((r) => r.trim()).filter(Boolean))].slice(0, 8)
     project.updatedAt = Date.now()
     this.save(this.all())
+    // Read the repositories now, in the background, so the next answer already has them.
+    void this.warmRepos(id)
     return this.list()
   }
 
@@ -241,12 +262,16 @@ export class ProjectStore extends EventEmitter {
       const current = this.get(project.id) ?? project
       const { project: next, changes } = applyDigest(current, digest, newId)
       next.stats.hours = Math.round(((project.stats.hours || 0) + Math.max(0, meeting.duration) / 3_600_000) * 100) / 100
-      next.brief = await this.foldBrief(next, digest)
+      const reversed = changes
+        .filter((c) => c.kind === "decision-reversed" && c.reversedText)
+        .map((c) => ({ old: c.reversedText as string, now: c.text }))
+      next.brief = await this.foldBrief(next, digest, reversed)
       this.replace(next)
       if (!this.readDigests(project.id).some((d) => d.meetingId === digest.meetingId)) {
         this.appendDigest(project.id, digest)
       }
       this.save(this.all())
+      void this.warmRepos(project.id)
       return { projectId: project.id, changes, brief: next.brief }
     } catch (err) {
       console.error("[projects] digest failed:", err)
@@ -295,22 +320,90 @@ export class ProjectStore extends EventEmitter {
     if (!projectId) return ""
     const project = this.get(projectId)
     if (!project) return ""
+    // Only what is already built: this runs on every answer and must never spawn git. A missing or
+    // stale block is rebuilt in the background for the next answer.
     const extra: { title: string; body: string }[] = []
+    const now = Date.now()
+    let stale = false
     for (const repo of project.repos.slice(0, 3)) {
-      try {
-        const digest = formatDigest(repoDigest(repo))
-        if (digest) extra.push({ title: `REPOSITORY · ${path.basename(repo)}`, body: digest.slice(0, 700) })
-      } catch {
-        /* a repo that moved or is not a git checkout contributes nothing */
-      }
+      const block = this.repoBlocks.get(repo)
+      if (!block || now - block.at > REPO_TTL_MS) stale = true
+      // A repo that moved or is not a git checkout contributes nothing.
+      if (block?.body) extra.push({ title: `REPOSITORY · ${path.basename(repo)}`, body: block.body })
     }
+    if (stale) setImmediate(() => void this.warmRepos(projectId))
     return buildProjectContext(project, { focus, extra })
+  }
+
+  /**
+   * Builds the repository blocks of a project in the background. Resolves when they are ready;
+   * one refresh per repository at a time. Never throws.
+   */
+  warmRepos(projectId: string, force = false): Promise<void> {
+    const project = this.get(projectId)
+    if (!project) return Promise.resolve()
+    const now = Date.now()
+    const jobs = project.repos.slice(0, 3).map((repo) => {
+      const current = this.repoBlocks.get(repo)
+      if (!force && current && now - current.at <= REPO_TTL_MS) return Promise.resolve()
+      const running = this.repoRefresh.get(repo)
+      if (running) return running
+      const job = new Promise<void>((resolve) => {
+        setImmediate(() => {
+          try {
+            this.repoBlocks.set(repo, repoBlock(repoDigest(repo, Date.now())))
+          } catch {
+            this.repoBlocks.set(repo, { body: "", branch: null, lastCommit: null, at: Date.now() })
+          } finally {
+            this.repoRefresh.delete(repo)
+            resolve()
+          }
+        })
+      })
+      this.repoRefresh.set(repo, job)
+      return job
+    })
+    return Promise.all(jobs).then(() => undefined)
   }
 
   /** Everything the project knows, for an agent over the bridge. */
   agentView(projectId: string): string {
     const project = this.get(projectId)
     return project ? formatProjectForAgent(project) : ""
+  }
+
+  /** The project a name or id points at (exact id, then case-insensitive name); the active one when empty. */
+  resolve(ref?: string | null): Project | null {
+    const key = (ref ?? "").trim()
+    if (!key) {
+      const active = this.activeId()
+      return active ? this.get(active) : null
+    }
+    const items = this.all().items
+    const found =
+      items.find((p) => p.id === key) ??
+      items.find((p) => p.name.toLowerCase() === key.toLowerCase()) ??
+      items.find((p) => p.name.toLowerCase().startsWith(key.toLowerCase()))
+    return found ? structuredClone(found) : null
+  }
+
+  /**
+   * One project's memory for an agent: bounded lists, live and overturned decisions flagged, and
+   * only what the project already stored. A meeting later kept on this computer only loses its
+   * line here, and no transcript is ever read.
+   */
+  memory(ref?: string | null, meetings?: number): ProjectMemory | null {
+    const project = this.resolve(ref)
+    if (!project) return null
+    return projectMemory(project, {
+      active: project.id === this.activeId(),
+      meetings,
+      hideMeeting: (meetingId) => this.deps.meetings.get(meetingId)?.localOnly === true,
+      repoInfo: (repo) => {
+        const block = this.repoBlocks.get(repo)
+        return block && block.body ? { branch: block.branch, lastCommit: block.lastCommit } : null
+      }
+    })
   }
 
   // ---- legacy ---------------------------------------------------------------------------------
@@ -332,6 +425,8 @@ export class ProjectStore extends EventEmitter {
 
   private async digest(meeting: Meeting, project: Project): Promise<MeetingDigest | null> {
     const open = project.asks.filter((a) => a.status === "open").map((a) => a.text).slice(0, 25)
+    // Live decisions with their ids, so the model can say which one this meeting overturns.
+    const decided = liveDecisions(project).slice(0, 25).map((d) => ({ id: d.id, text: d.text }))
     const { text } = await this.deps.llm.chat(
       [
         {
@@ -340,7 +435,7 @@ export class ProjectStore extends EventEmitter {
             "You keep long-term memory for one project. You reply with JSON only, no prose, no code fences. " +
             this.deps.llm.languageInstruction()
         },
-        { role: "user", content: buildDigestPrompt(timedTranscript(meeting), project.name, open, meeting.title) }
+        { role: "user", content: buildDigestPrompt(timedTranscript(meeting), project.name, open, meeting.title, decided) }
       ],
       undefined,
       "requests"
@@ -352,12 +447,13 @@ export class ProjectStore extends EventEmitter {
    * Fold the new digest into the state line with one small call. If the model is unreachable the
    * deterministic brief is used, so memory never goes blank because of a network error.
    */
-  private async foldBrief(project: Project, digest: MeetingDigest): Promise<string> {
+  private async foldBrief(project: Project, digest: MeetingDigest, reversed: { old: string; now: string }[] = []): Promise<string> {
+    const inForce = liveDecisions(project).slice(0, 8).map((d) => d.text)
     try {
       const { text } = await this.deps.llm.chat(
         [
           { role: "system", content: "You write dense status notes. Reply with the note only, no preamble, no markdown." },
-          { role: "user", content: buildFoldPrompt(project.name, project.brief, digest) }
+          { role: "user", content: buildFoldPrompt(project.name, project.brief, digest, reversed, inForce) }
         ],
         undefined,
         "requests"
@@ -458,4 +554,22 @@ export class ProjectStore extends EventEmitter {
     }
     if (!quiet) this.emit("changed", this.list())
   }
+}
+
+/** What one repository adds to an answer: branch, last commits, top-level layout, README opening. */
+export function repoBlock(digest: RepoDigest, now = Date.now()): RepoBlock {
+  if (!digest.git) return { body: "", branch: null, lastCommit: null, at: now }
+  const lines: string[] = [`Branch: ${digest.branch ?? "(detached)"}`]
+  if (digest.commits?.length) lines.push("Recent commits:", ...digest.commits.slice(0, 5).map((c) => `  ${c}`))
+  const top = [...new Set((digest.files ?? []).map((f) => (f.includes("/") ? `${f.split("/")[0]}/` : f)))]
+  if (top.length > 0) lines.push(`Layout: ${top.slice(0, 15).join(" ")}`)
+  const readme = (digest.readme ?? "").split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).filter(Boolean).slice(0, 3).join(" ")
+  if (readme) lines.push(`README: ${readme.slice(0, 200)}`)
+  // Cut on a line boundary, never mid-commit.
+  let body = ""
+  for (const line of lines) {
+    if (body.length + line.length + 1 > REPO_BLOCK_MAX) break
+    body = body ? `${body}\n${line}` : line
+  }
+  return { body, branch: digest.branch ?? null, lastCommit: digest.commits?.[0] ?? null, at: now }
 }

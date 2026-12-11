@@ -64,6 +64,21 @@ Meeting
 - `meetmax_requests` — the running tally of what the boss or counterpart asked the user to do, with deadlines and a per-meeting trail.
 - `meetmax_request_status` — mark a request done, open again or dropped, so the tally stays honest.
 
+Projects
+- `meetmax_projects_list` — every project (one long-lived memory per thread of work): id, name, which is
+  active, open asks, meetings, last meeting, attached repositories. Bridge: `GET /projects`.
+- `meetmax_project_memory` — one project's memory, `{ project?: name or id, meetings?: 1-30 }`, the active
+  project by default. Bridge: `GET /projects/memory?project=&meetings=`, which answers
+  `{ memory: { id, name, active, state, repos[{path,name,branch,lastCommit}], stats, asks[{id,text,status,due,timesAsked,firstAt,lastAt}],
+  decisions[{id,text,at,status:"live"|"superseded",supersededBy?,supersededByText?,supersededAt?}], topics[{label,weight,lastAt}],
+  meetings[{meetingId,title,at}], totals } }`. Bounded: at most 40 open + 10 closed asks, 30 live + 15 overturned
+  decisions, 20 topics and 30 meetings (10 by default); `totals` says how many there are in all.
+  A decision a later meeting reversed ("we're not shipping Tuesday") is kept with `status: "superseded"` and
+  is never presented as current. Privacy: the memory is only what the project stored after each digested
+  meeting. Meetings kept on this computer (`localOnly`) are never digested, so they add nothing, and a
+  meeting switched to local-only later drops out of the meeting list. No transcript and no voice profile
+  is ever returned.
+
 Agents
 - `meetmax_agent_list` — the agents connected in Meetmax.
 - `meetmax_agent_ask` — ask a connected agent a question and return its answer.
