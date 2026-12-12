@@ -37,6 +37,8 @@ interface Deps {
   onFinished?: (meeting: Meeting) => void
   /** The user discarded the session (main deletes the transcript saved so far). */
   onDiscarded?: () => void
+  /** The session ended: seal the recording under the saved meeting's id (null when nothing was saved); returns its file name. */
+  sealRecording?: (meetingId: string | null) => string | undefined
 }
 
 /** What the session needs from a transcription engine (Deepgram over the relay, or on-device Nemotron). */
@@ -195,11 +197,13 @@ export class RecordingSession extends EventEmitter {
     const meeting = this.toMeeting(Date.now())
     this.teardown()
     this.setStatus("idle")
+    const audioFile = this.deps.sealRecording?.(meeting?.id ?? null)
 
     if (!meeting) return null
     // Kept on this computer: no report (it would send the transcript to the AI) and never synced (cloud.ts).
     const local = this.deps.settings.get().keepMeetingsLocal
-    const saved: Meeting = local ? { ...meeting, status: "completed", localOnly: true } : meeting
+    const withAudio: Meeting = audioFile ? { ...meeting, audioFile } : meeting
+    const saved: Meeting = local ? { ...withAudio, status: "completed", localOnly: true } : withAudio
     this.deps.meetings.save(saved)
     this.deps.onFinished?.(saved)
     // Report generation runs in the background; the meeting syncs to the web dashboard when it's done.

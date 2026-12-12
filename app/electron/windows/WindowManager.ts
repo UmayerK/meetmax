@@ -64,6 +64,23 @@ export class WindowManager extends EventEmitter {
     this.emitState()
   }
 
+  private pickPending = false
+
+  /** Raises the panel on Answers with the "which project is this meeting for?" card; nothing starts until it is answered. */
+  requestStartPicker(): void {
+    this.pickPending = true
+    this.showPanel("answers")
+    // A panel that was not loaded yet reads the flag on mount (session:pick-pending).
+    this.send("chat", "session:pick-open", undefined)
+  }
+
+  /** True once per request: the panel asks on mount, and clears the flag when it showed the card. */
+  consumePickRequest(): boolean {
+    const was = this.pickPending
+    this.pickPending = false
+    return was
+  }
+
   /** Toolbar buttons: open the panel on a tab, or close it when that tab is already showing. */
   togglePanel(tab: PanelTab): void {
     if (!this.restoreSet && this.isVisible("chat") && this.panelTab === tab) this.hide("chat")

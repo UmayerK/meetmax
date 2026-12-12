@@ -59,6 +59,8 @@ export interface InvokeMap {
   "projects:rename": (id: string, name: string) => ProjectSummary[] | null
   "projects:remove": (id: string) => ProjectSummary[] | null
   "projects:set-active": (id: string) => string | null
+  /** "No project" for the next meeting (the picker's choice); projects:set-active only ever selects one. */
+  "projects:clear-active": () => null
   /** Repositories this project may read while answering. */
   "projects:set-repos": (id: string, repos: string[]) => ProjectSummary[] | null
   "projects:set-ask-status": (id: string, askId: string, status: "open" | "done" | "dropped") => ProjectView | null
@@ -106,6 +108,10 @@ export interface InvokeMap {
 
   "session:state": () => SessionState
   "session:start": () => SessionState
+  /** Toolbar/tray/shortcut start: raises the panel with the project picker instead of starting at once. */
+  "session:pick": () => void
+  /** True once when a pick was requested before the panel could hear the event (consumed by the read). */
+  "session:pick-pending": () => boolean
   "session:pause": () => SessionState
   "session:resume": () => SessionState
   /** Stops transcription, saves the meeting, returns it (null when nothing was said). */
@@ -200,6 +206,8 @@ export interface EventMap {
   "chat:cleared": undefined
   "suggestions:state": SuggestionsState
   "meetings:changed": undefined
+  /** Show the start-of-meeting project picker. */
+  "session:pick-open": undefined
   "cloud:state": CloudState
   "plan:state": PlanState
   "billing:view": PlanView
@@ -312,6 +320,11 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "projects:rename",
   "projects:remove",
   "projects:set-active",
+  "projects:clear-active",
+  "session:pick",
+  "session:pick-pending",
+  "meetings:audio",
+  "meetings:reveal-audio",
   "projects:set-repos",
   "projects:set-ask-status",
   "projects:remove-ask",
@@ -332,6 +345,7 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "chat:cleared",
   "suggestions:state",
   "meetings:changed",
+  "session:pick-open",
   "cloud:state",
   "plan:state",
   "billing:view",

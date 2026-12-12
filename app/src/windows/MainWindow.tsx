@@ -44,8 +44,8 @@ export function MainWindow() {
 
   const listen = () =>
     run(async () => {
-      await api.invoke("panel:show", "transcript")
-      await api.invoke("session:start")
+      // The panel asks which project this meeting is for; it starts listening once that is answered.
+      await api.invoke("session:pick")
     })
   const finish = () =>
     run(async () => {

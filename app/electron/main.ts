@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, safeStorage, session as electronSession, shell } from "electron"
+import { app, BrowserWindow, desktopCapturer, protocol, safeStorage, session as electronSession, shell } from "electron"
 import fs from "node:fs"
 import path from "node:path"
 import os from "node:os"
@@ -19,6 +19,8 @@ import { VoiceProfileStore } from "./services/voiceProfile"
 import { RecordingSession } from "./services/session"
 import { AsrModel } from "./services/asrModel"
 import { RefineModels } from "./services/refine"
+import { Readable } from "node:stream"
+import { Recorder, parseRange } from "./services/recorder"
 import { SettingsStore } from "./services/settings"
 import { TranscriptAutosave } from "./services/transcriptFiles"
 import { setLocale } from "../shared/i18n"
@@ -41,6 +43,9 @@ import { startAutoUpdates } from "./updater"
 // Smoke runs use their own profile so they neither collide with a running install
 // (single-instance lock) nor touch its settings and meetings.
 if (process.env.MEETMAX_SMOKE) app.setPath("userData", path.join(app.getPath("temp"), "meetmax-smoke"))
+
+// Recordings are played through meetmax-audio://<meetingId>; the scheme must be declared before the app is ready.
+protocol.registerSchemesAsPrivileged([{ scheme: "meetmax-audio", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -124,8 +129,12 @@ function bootstrap(): void {
   const transcripts = {
     reveal: () => (lastTranscript && fs.existsSync(lastTranscript) ? shell.showItemInFolder(lastTranscript) : openTranscripts())
   }
+  // Opt-in recording (Settings.keepAudio): a WAV per meeting in <userData>/recordings, on this computer only.
+  const recorder = new Recorder(path.join(userData, "recordings"), { enabled: () => settings.get().keepAudio })
+  meetings.on("deleted", (id: string) => recorder.remove(id))
   const session = new RecordingSession({
     settings,
+    sealRecording: (meetingId) => recorder.finalize(meetingId),
     meetings,
     reports,
     asrModel,
@@ -151,7 +160,10 @@ function bootstrap(): void {
       if (settings.get().voiceMatch && !meeting.localOnly) void voice.refreshAfterMeeting()
     },
     // Discard keeps nothing, including the minute-by-minute copy.
-    onDiscarded: () => autosave.discard()
+    onDiscarded: () => {
+      autosave.discard()
+      recorder.discard()
+    }
   })
   setInterval(() => {
     try {
@@ -241,7 +253,9 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, billing })
+    recorder.sweepOrphans()
+    protocol.handle("meetmax-audio", (request) => serveRecording(recorder, request))
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, billing, recorder })
     if (billingConfig) {
       logger.info("billing", "test mode", { origin: billingConfig.origin })
       void billing.start()
@@ -499,4 +513,27 @@ function installSystemAudioHandler(): void {
     },
     { useSystemPicker: false }
   )
+}
+
+/** meetmax-audio://<meetingId>: the recording of one meeting, with Range support so <audio> can seek. */
+function serveRecording(recorder: Recorder, request: Request): Response {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 })
+  let id = ""
+  try {
+    const url = new URL(request.url)
+    id = decodeURIComponent(url.hostname || url.pathname.replace(/^\/+/, ""))
+  } catch {
+    return new Response(null, { status: 400 })
+  }
+  const file = recorder.resolve(id)
+  if (!file) return new Response(null, { status: 404 })
+  const size = fs.statSync(file).size
+  const range = parseRange(request.headers.get("range"), size)
+  const base = { "Content-Type": "audio/wav", "Accept-Ranges": "bytes", "Cache-Control": "no-store" }
+  if (range === "invalid") return new Response(null, { status: 416, headers: { ...base, "Content-Range": `bytes */${size}` } })
+  const [start, end] = range ? [range.start, range.end] : [0, size - 1]
+  const headers = { ...base, "Content-Length": String(end - start + 1), ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}) }
+  const status = range ? 206 : 200
+  if (request.method === "HEAD" || size === 0) return new Response(null, { status, headers })
+  return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })) as unknown as ReadableStream, { status, headers })
 }

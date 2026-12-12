@@ -39,6 +39,7 @@ export class MeetingStore extends EventEmitter {
     const next = all.filter((m) => m.id !== id)
     if (next.length === all.length) return false
     this.persist(next)
+    this.emit("deleted", id)
     return true
   }
 

@@ -29,6 +29,7 @@ import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
 import { ProjectsTab } from "./ProjectsTab"
+import { StartPicker } from "./StartPicker"
 import { Button } from "@/components/ui/button"
 import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
@@ -54,6 +55,15 @@ export function PanelWindow() {
     void api.invoke("windows:state").then((s) => setTab(s.panelTab))
   }, [])
   useEvent("panel:tab", setTab)
+  // Starting a meeting asks which project it belongs to first (toolbar, shortcut and the button below all end up here).
+  const [picking, setPicking] = useState(false)
+  useEffect(() => {
+    void api.invoke("session:pick-pending").then((p) => p && setPicking(true))
+  }, [])
+  useEvent("session:pick-open", () => {
+    void api.invoke("session:pick-pending")
+    setPicking(true)
+  })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
@@ -76,7 +86,8 @@ export function PanelWindow() {
   const dragToolbar = useDragToolbar()
 
   return (
-    <div className="flex h-screen w-full flex-col p-1">
+    <div className="relative flex h-screen w-full flex-col p-1">
+      {picking && session.status === "idle" && <StartPicker onDone={() => setPicking(false)} />}
       <div className="surface-panel flex h-full w-full flex-col overflow-hidden">
         <header
           {...dragToolbar}
@@ -156,6 +167,7 @@ export function PanelWindow() {
                 onDevice={(id) => void update({ audioDeviceId: id })}
                 suggestions={settings?.suggestions ?? false}
                 onSuggestions={(on) => void update({ suggestions: on })}
+                onStart={() => setPicking(true)}
               />
             </div>
             {tab === "projects" && <ProjectsTab />}
@@ -853,8 +865,9 @@ function Transcript(props: {
   /** Suggested questions while listening; off sends nothing to the AI for them. */
   suggestions: boolean
   onSuggestions: (on: boolean) => void
+  onStart: () => void
 }) {
-  const { status, connected, source, notice, lines, interim, onSource, deviceId, onDevice, suggestions, onSuggestions } = props
+  const { onStart, status, connected, source, notice, lines, interim, onSource, deviceId, onDevice, suggestions, onSuggestions } = props
   const ref = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
   const live = [interim.them, interim.you, interim.other].filter(Boolean).join(" ")
@@ -877,7 +890,7 @@ function Transcript(props: {
       {status === "idle" ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
           <p className="text-[11.5px] text-white/50">{t("The live transcript shows here while listening.")}</p>
-          <Button variant="primary" size="sm" onClick={() => void api.invoke("session:start").catch(() => {})}>
+          <Button variant="primary" size="sm" onClick={onStart}>
             <Mic className="h-3.5 w-3.5" /> {t("Start listening")}
           </Button>
         </div>
@@ -1015,6 +1028,12 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             </SettingRow>
             <SettingRow label={t("Track requests")} hint={t("After each meeting, notes what the other person asked you to do and keeps the list across meetings.")}>
               <Toggle checked={settings.requestTracking} onChange={(on) => void update({ requestTracking: on })} label={t("Track requests")} />
+            </SettingRow>
+            <SettingRow
+              label={t("Keep a recording of each meeting")}
+              hint={t("Saves the call audio (both sides) on this computer so you can replay it from its project. Off by default. Tell the people on the call before you record them.")}
+            >
+              <Toggle checked={settings.keepAudio} onChange={(on) => void update({ keepAudio: on })} label={t("Keep a recording of each meeting")} />
             </SettingRow>
             <SettingRow label={t("Stealth mode")} hint={t("Hidden from screen sharing, recordings and screenshots.")}>
               <Toggle checked={settings.stealth} onChange={(on) => void update({ stealth: on })} label={t("Stealth mode")} />

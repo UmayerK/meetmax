@@ -22,6 +22,7 @@ import type { BillingService } from "../services/billing"
 import { AGENT_KINDS, mcpConfigSnippet, type AgentKind } from "../../shared/bridge"
 import { suggestionsVisible } from "../../shared/types"
 import { SUGGESTIONS_WIDTH } from "../windows/config"
+import { recordsIn, type Recorder } from "../services/recorder"
 import type { WindowManager } from "../windows/WindowManager"
 import { rendererSettingsPatch, trustedFrame } from "./guard"
 
@@ -45,6 +46,8 @@ export interface IpcDeps {
   agents: AgentsStore
   warm: WarmSessions
   billing: BillingService
+  /** Optional meeting recording (recorder.ts); absent in tests. */
+  recorder?: Recorder
 }
 
 type Handler<K extends InvokeChannel> = (
@@ -78,7 +81,7 @@ export function openOwnKeyForm(windows: WindowManager): void {
 }
 
 export function registerIpc(deps: IpcDeps): void {
-  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects, voice, billing } = deps
+  const { settings, windows, session, chat, suggestions, meetings, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, requests, projects, voice, billing, recorder } = deps
   const handle = <K extends InvokeChannel>(channel: K, fn: Handler<K>) => registerHandler(channel, fn, windows)
 
   // Settings
@@ -126,6 +129,9 @@ export function registerIpc(deps: IpcDeps): void {
     chat.warmProvider()
     return session.start()
   })
+  // The start-of-meeting picker (toolbar and shortcut come here; the panel's own button opens it directly).
+  handle("session:pick", () => windows.requestStartPicker())
+  handle("session:pick-pending", () => windows.consumePickRequest())
   handle("session:pause", () => session.pause())
   handle("session:resume", () => session.resume())
   handle("session:finish", () => session.finish())
@@ -133,10 +139,21 @@ export function registerIpc(deps: IpcDeps): void {
   // Audio arrives as a one-way message, several times a second; nothing waits on it.
   ipcMain.on("session:audio", (event, pcm16: ArrayBuffer) => {
     if (!trustedFrame(Boolean(windows.kindOf(event.sender)), event.senderFrame, event.sender.mainFrame)) return
+    // The recording copy is queued, not awaited: the ASR path below it is untouched. Paused audio is not kept.
+    if (recordsIn(session.state().status)) recorder?.write(pcm16)
     session.sendAudio(pcm16)
   })
   handle("session:transcript", () => session.transcriptText())
   handle("session:last-utterance", () => session.getLastUtterance())
+
+  // Recordings: only a URL for the privileged meetmax-audio protocol, and a reveal in the file manager.
+  handle("meetings:audio", (_e, id) => (recorder?.resolve(id) ? `meetmax-audio://${id}` : null))
+  handle("meetings:reveal-audio", (_e, id) => {
+    const file = recorder?.resolve(id)
+    if (!file) return false
+    shell.showItemInFolder(file)
+    return true
+  })
 
   // Chat
   handle("chat:history", () => chat.getHistory())
@@ -333,6 +350,7 @@ export function registerIpc(deps: IpcDeps): void {
     if (typeof id !== "string" || !id) throw new Error("Invalid project id")
     return projects.setActive(id)
   })
+  handle("projects:clear-active", () => projects.clearActive())
   handle("projects:set-repos", (_e, id, repos) => {
     if (typeof id !== "string" || !id) throw new Error("Invalid project id")
     if (!Array.isArray(repos) || repos.some((r) => typeof r !== "string")) throw new Error("Invalid repos")

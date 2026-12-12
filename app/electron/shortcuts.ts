@@ -38,8 +38,8 @@ export class ShortcutManager {
       listen: () => {
         const { status } = session.state()
         if (status === "idle") {
-          windows.showPanel("transcript")
-          void session.start().catch(() => {})
+          // Choosing the project comes first: the panel shows the picker and starts the meeting itself.
+          windows.requestStartPicker()
         } else if (status === "recording") session.pause()
         else if (status === "paused") session.resume()
       },

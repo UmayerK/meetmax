@@ -42,6 +42,8 @@ interface Deps {
 interface ProjectsFile {
   version: 1
   activeId: string | null
+  /** The user chose "No project" at the start of a meeting: activeId() stays null instead of falling back to the first. */
+  noActive?: boolean
   updatedAt: number
   items: Project[]
 }
@@ -119,6 +121,7 @@ export class ProjectStore extends EventEmitter {
 
   activeId(): string | null {
     const data = this.all()
+    if (data.noActive) return null
     if (data.activeId && data.items.some((p) => p.id === data.activeId)) return data.activeId
     return data.items[0]?.id ?? null
   }
@@ -151,7 +154,7 @@ export class ProjectStore extends EventEmitter {
     const data = this.all()
     const project = emptyProject(newId("prj"), clean)
     data.items.push(project)
-    data.activeId = data.activeId ?? project.id
+    if (!data.noActive) data.activeId = data.activeId ?? project.id
     this.save(data)
     return this.list().find((p) => p.id === project.id) as ProjectSummary
   }
@@ -188,8 +191,20 @@ export class ProjectStore extends EventEmitter {
     const data = this.all()
     if (!data.items.some((p) => p.id === id)) return this.activeId()
     data.activeId = id
+    delete data.noActive
     this.save(data, true)
     return id
+  }
+
+  /** "No project" for the next meeting. Existing projects and meetings are untouched. */
+  clearActive(): null {
+    const data = this.all()
+    if (data.activeId !== null || !data.noActive) {
+      data.activeId = null
+      data.noActive = true
+      this.save(data, true)
+    }
+    return null
   }
 
   setRepos(id: string, repos: string[]): ProjectSummary[] | null {
@@ -527,6 +542,7 @@ export class ProjectStore extends EventEmitter {
       this.data = {
         version: 1,
         activeId: typeof raw?.activeId === "string" ? raw.activeId : null,
+        ...(raw?.noActive === true ? { noActive: true } : {}),
         updatedAt: typeof raw?.updatedAt === "number" ? raw.updatedAt : 0,
         items
       }
