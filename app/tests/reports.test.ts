@@ -87,7 +87,17 @@ describe("parseReport", () => {
   it("drops bold and italic markers inside bullets", () => {
     const s = parseReport("**ACTION ITEMS:**\n- **You:** send the deck (Friday)\n\n**DECISIONS:**\n*None.*", "en")
     expect(s.actionItems).toEqual(["You: send the deck (Friday)"])
-    expect(s.decisions).toEqual(["None."])
+    expect(s.decisions).toEqual([])
+  })
+
+  it("a lone placeholder bullet means the section is empty; a real item starting with 'no' stays", () => {
+    const s = parseReport(
+      "**NEXT STEPS:**\n- None beyond the listed action items.\n\n**FOLLOW-UP QUESTIONS:**\n- N/A\n\n**KEY POINTS:**\n- No further budget this quarter\n- Launch moves to Saturday",
+      "en"
+    )
+    expect(s.nextSteps).toEqual([])
+    expect(s.followUpQuestions).toEqual([])
+    expect(s.keyPoints).toEqual(["No further budget this quarter", "Launch moves to Saturday"])
   })
 })
 

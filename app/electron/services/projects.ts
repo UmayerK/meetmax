@@ -465,7 +465,7 @@ export class ProjectStore extends EventEmitter {
         undefined,
         "requests"
       )
-      const clean = text.trim().replace(/^["'`]+|["'`]+$/g, "")
+      const clean = text.trim().replace(/^["'`]+|["'`]+$/g, "").replace(/[\u202f\u2009\u200a]/g, " ").replace(/\u2011/g, "-")
       if (clean.length > 40) return clean.slice(0, BRIEF_MAX)
     } catch (err) {
       console.error("[projects] brief fold failed, keeping a deterministic brief:", err)

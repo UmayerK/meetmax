@@ -90,6 +90,7 @@ ${meeting.fullTranscriptText}
 
 Rules:
 - Use only what the transcript says. Never invent people, tasks, owners, dates, numbers or decisions. If something is unclear, leave it out.
+- When a misheard word is clearly a known product, tool or technical term, write it with its usual spelling.
 - Keep it proportionate: a short meeting gets short notes. An empty section is better than a padded one, and nothing is repeated across sections.
 - Action items: one bullet per commitment or request, written as "Owner: task (deadline)". Owner is You, Them, or a name said in the transcript. Give the deadline only if one was said.
 - Decisions: only what the participants actually agreed or settled, not ideas or wishes.
@@ -145,17 +146,23 @@ export function parseReport(text: string, language: LanguageCode): MeetingSummar
       )
       .filter((l) => l.length > 0 && !/^\(.*\)$/.test(l))
       .slice(0, 12)
+  // "None beyond the listed action items." / "N/A": a placeholder for an empty section, not content.
+  const PLACEHOLDER = /^(none|n\/a|nothing|no (further|other|additional|open)\b)/i
+  const list = (body: string): string[] => {
+    const items = bullets(body)
+    return items.length === 1 && PLACEHOLDER.test(items[0]) ? [] : items
+  }
 
   const overviewRaw = section(SECTIONS.overview)
   return {
     title: section(SECTIONS.title).split("\n")[0].replace(/^["']|["']$/g, "").trim(),
     overview: overviewRaw.replace(/^\(.*\)$/, "").trim(),
-    keyPoints: bullets(section(SECTIONS.keyPoints)),
-    decisions: bullets(section(SECTIONS.decisions)),
-    actionItems: bullets(section(SECTIONS.actionItems)),
-    nextSteps: bullets(section(SECTIONS.nextSteps)),
-    followUpQuestions: bullets(section(SECTIONS.followUpQuestions)),
-    topics: bullets(section(SECTIONS.topics)),
+    keyPoints: list(section(SECTIONS.keyPoints)),
+    decisions: list(section(SECTIONS.decisions)),
+    actionItems: list(section(SECTIONS.actionItems)),
+    nextSteps: list(section(SECTIONS.nextSteps)),
+    followUpQuestions: list(section(SECTIONS.followUpQuestions)),
+    topics: list(section(SECTIONS.topics)),
     generatedAt: Date.now(),
     language
   }
