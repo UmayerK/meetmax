@@ -594,6 +594,18 @@ describe("BillingService — hardening after review", () => {
     expect(old.aiAllowed()).toBe(true)
   })
 
+  it("revalidate re-reads the entitlement, but no more often than the interval", async () => {
+    const b = await signedIn("a@example.com")
+    const calls = () => fetchSpy.mock.calls.filter((c) => String(c[0]).includes("/v1/entitlement")).length
+    const before = calls()
+    b.revalidate()
+    b.revalidate()
+    b.revalidate()
+    await new Promise((r) => setTimeout(r, 60))
+    expect(calls() - before).toBe(1) // one re-read, not three
+    expect(b.view().plan).toBe("free")
+  })
+
   it("authed requests run one at a time, so a slower older answer cannot land after a newer one", async () => {
     let inFlight = 0
     let maxInFlight = 0

@@ -176,7 +176,11 @@ export function registerIpc(deps: IpcDeps): void {
     if (typeof v !== "string" || v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) throw new Error("Enter a valid email address.")
     return v.trim()
   }
-  handle("billing:view", () => billing.view())
+  // The panel asks often: answer from memory at once, and re-read the entitlement in the background.
+  handle("billing:view", () => {
+    billing.revalidate()
+    return billing.view()
+  })
   handle("billing:refresh", () => billing.refresh())
   handle("billing:sign-in-start", (_e, address) => billing.signInStart(email(address)))
   handle("billing:sign-in-verify", (_e, address, code) => {

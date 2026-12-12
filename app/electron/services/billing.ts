@@ -137,6 +137,9 @@ const MESSAGES: Record<EntitlementStatus, string> = {
   revoked: "This account was turned off. Sign in with another account or connect your own key."
 }
 
+/** How often the entitlement is re-read from the server while the app runs. */
+export const REVALIDATE_MS = 5 * 60_000
+
 const STALE_MESSAGE = "Meetmax has not reached the plans server for over 7 days, so AI answers are paused. Reconnect to the internet to sync, or connect your own API key."
 
 export class BillingService extends EventEmitter {
@@ -156,6 +159,11 @@ export class BillingService extends EventEmitter {
   private chain: Promise<unknown> = Promise.resolve()
   private checkoutKey: { plan: string; card: string; key: string; at: number } | null = null
   private lastEmitted = ""
+  /** A revalidate() is in flight (the periodic re-read of the entitlement). */
+  private revalidating = false
+  /** When the entitlement was last read from the server. */
+  private lastSync = 0
+  private timer: ReturnType<typeof setInterval> | null = null
 
   constructor(private readonly deps: BillingDeps) {
     super()
@@ -280,6 +288,7 @@ export class BillingService extends EventEmitter {
     if (!this.deps.config) return Promise.resolve()
     this.load()
     this.changed()
+    this.timer ??= setInterval(() => this.revalidate(), REVALIDATE_MS).unref?.() ?? null
     if (!this.token || this.deps.hasOwnKey()) return Promise.resolve()
     return this.refresh().then(
       () => undefined,
@@ -287,10 +296,31 @@ export class BillingService extends EventEmitter {
     )
   }
 
+  /**
+   * Re-read the entitlement if it has not been read for a while. The server is the only source of
+   * hours, so a rollover, a charge, a cancellation or a revoke must show up without a restart.
+   * One call at a time; never throws.
+   */
+  revalidate(maxAgeMs = REVALIDATE_MS): void {
+    if (!this.deps.config || !this.token) return
+    const now = this.now()
+    if (this.revalidating || now - this.lastSync < maxAgeMs) return
+    this.revalidating = true
+    void this.refresh().then(
+      () => {
+        this.revalidating = false
+      },
+      () => {
+        this.revalidating = false
+      }
+    )
+  }
+
   async refresh(): Promise<PlanView> {
     if (!this.deps.config || !this.token) return this.view()
     try {
       const res = await this.authed<{ entitlement: SignedEntitlement }>("GET", "/v1/entitlement")
+      this.lastSync = this.now()
       this.accept(res.entitlement)
     } catch {
       // authed() already moved the state (offline / signed-out / revoked)
