@@ -15,6 +15,7 @@ import type { ReportGenerator } from "../services/reports"
 import type { RequestTracker } from "../services/requests"
 import type { VoiceProfileStore } from "../services/voiceProfile"
 import type { ProjectStore } from "../services/projects"
+import { buildTimeline } from "../services/timeline"
 import type { RecordingSession } from "../services/session"
 import type { SettingsStore } from "../services/settings"
 import type { SuggestionService } from "../services/suggestions"
@@ -357,6 +358,14 @@ export function registerIpc(deps: IpcDeps): void {
   handle("projects:rebuild", (_e, id) => {
     if (typeof id !== "string" || !id) throw new Error("Invalid project id")
     return projects.rebuildBrief(id)
+  })
+  handle("projects:timeline", () => {
+    const all = projects.list().flatMap((s) => {
+      const p = projects.get(s.id)
+      return p ? [p] : []
+    })
+    const digests = all.flatMap((p) => projects.view(p.id)?.digests ?? [])
+    return buildTimeline(all, meetings.list(), digests)
   })
   projects.on("changed", (list) => windows.broadcast("projects:changed", list))
 
