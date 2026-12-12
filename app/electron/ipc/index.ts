@@ -338,6 +338,11 @@ export function registerIpc(deps: IpcDeps): void {
     if (!Array.isArray(repos) || repos.some((r) => typeof r !== "string")) throw new Error("Invalid repos")
     return projects.setRepos(id, repos)
   })
+  handle("projects:set-fast-prompt", (_e, id, text) => {
+    if (typeof id !== "string" || !id) throw new Error("Invalid project id")
+    if (typeof text !== "string") throw new Error("Invalid prompt")
+    return projects.setFastPrompt(id, text)
+  })
   handle("projects:set-ask-status", (_e, id, askId, status) => {
     if (typeof id !== "string" || !id) throw new Error("Invalid project id")
     if (typeof askId !== "string" || !askId) throw new Error("Invalid ask id")

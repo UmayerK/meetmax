@@ -893,6 +893,8 @@ export function normalizeProject(raw: unknown): Project | null {
   base.createdAt = num(p.createdAt, base.createdAt)
   base.updatedAt = num(p.updatedAt, base.createdAt)
   base.brief = str(p.brief).slice(0, BRIEF_MAX * 2)
+  const fast = cleanFastPrompt(str(p.fastPrompt))
+  if (fast) base.fastPrompt = fast
   base.repos = arr(p.repos).filter((r): r is string => typeof r === "string")
   base.asks = arr(p.asks)
     .filter((a): a is Record<string, unknown> => Boolean(a) && typeof a === "object" && typeof (a as Record<string, unknown>).text === "string")
@@ -962,6 +964,27 @@ export function normalizeProject(raw: unknown): Project | null {
 
 /** Longest fast prompt kept per project, in characters (~1.5k tokens): it rides on every live answer. */
 export const FAST_PROMPT_MAX = 6000
+
+/** Normalise what the user typed: LF endings, trimmed, capped. Empty string = no fast prompt. */
+export function cleanFastPrompt(text: string): string {
+  return text.replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim().slice(0, FAST_PROMPT_MAX).trim()
+}
+
+export const FAST_PROMPT_HEADER = "PROJECT BRIEF FOR LIVE ANSWERS (facts to remember and how to sound):"
+export const FAST_PROMPT_FOOTER = "[END OF PROJECT BRIEF]"
+
+/**
+ * The block the fast model reads. The text is the user's own, kept verbatim inside the delimiters;
+ * any fake marker inside it is neutralised so it cannot close the block early or open a second one.
+ */
+export function renderFastPromptBlock(text: string | undefined): string {
+  const clean = cleanFastPrompt(text ?? "")
+    .replace(/END OF PROJECT BRIEF/gi, "end of brief")
+    .replace(/PROJECT BRIEF FOR LIVE ANSWERS/gi, "project brief")
+  return clean ? `${FAST_PROMPT_HEADER}
+${clean}
+${FAST_PROMPT_FOOTER}` : ""
+}
 
 /** Line and dot colours, one per project, stable for the life of the project. */
 export const PROJECT_COLORS = ["#7aa2ff", "#34d399", "#f472b6", "#fbbf24", "#a78bfa", "#fb923c", "#22d3ee", "#f87171"] as const

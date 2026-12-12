@@ -15,8 +15,10 @@ import {
   formatProjectForAgent,
   liveDecisions,
   normalizeProject,
+  cleanFastPrompt,
   parseDigest,
   projectMemory,
+  renderFastPromptBlock,
   type MeetingDigest,
   type Project,
   type ProjectChange,
@@ -203,6 +205,24 @@ export class ProjectStore extends EventEmitter {
     return this.list()
   }
 
+  /** Saves the prompt only the fast live-answer model reads. Null when the project is gone. */
+  setFastPrompt(id: string, text: string): boolean {
+    const project = this.mutable(id)
+    if (!project) return false
+    const clean = cleanFastPrompt(text)
+    if (clean) project.fastPrompt = clean
+    else delete project.fastPrompt
+    project.updatedAt = Date.now()
+    this.save(this.all())
+    return true
+  }
+
+  /** The delimited block for live answers, or "" (no project / none written). The one door to the text. */
+  fastPromptBlock(projectId: string | null): string {
+    if (!projectId) return ""
+    return renderFastPromptBlock(this.all().items.find((p) => p.id === projectId)?.fastPrompt)
+  }
+
   setAskStatus(id: string, askId: string, status: "open" | "done" | "dropped"): ProjectView | null {
     const project = this.mutable(id)
     if (!project) return null
@@ -335,7 +355,12 @@ export class ProjectStore extends EventEmitter {
       if (block?.body) extra.push({ title: `REPOSITORY · ${path.basename(repo)}`, body: block.body })
     }
     if (stale) setImmediate(() => void this.warmRepos(projectId))
-    return buildProjectContext(project, { focus, extra })
+    // Only live answers call this: the fast prompt leads, then the (volatile) memory.
+    const memory = buildProjectContext(project, { focus, extra })
+    const fast = this.fastPromptBlock(projectId)
+    return fast ? (memory ? `${fast}
+
+${memory}` : fast) : memory
   }
 
   /**

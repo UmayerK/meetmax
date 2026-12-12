@@ -121,7 +121,7 @@ export class ChatService extends EventEmitter {
     try {
       const shot = await this.deps.capture()
       restore?.()
-      const { text, tokens } = await this.deps.llm.vision(shot.base64, prompt?.trim() || SCREENSHOT_PROMPT, this.systemPrompt())
+      const { text, tokens } = await this.deps.llm.vision(shot.base64, prompt?.trim() || SCREENSHOT_PROMPT, this.liveSystem(prompt?.trim() || "screen"))
       this.push({ role: "assistant", kind: "screenshot", text: text || t("(no description)") })
       return { text, tokens, dimensions: `${shot.width}x${shot.height}` }
     } catch (err) {
@@ -188,8 +188,7 @@ export class ChatService extends EventEmitter {
     const transcript = this.deps.session.transcriptText()
     // Project memory rides in the same system message as the prompt: it is stable for the whole
     // project, so a provider's prefix cache still hits between questions.
-    const project = this.deps.projectContext?.(userContent || transcript) ?? ""
-    const system = project ? `${this.systemPrompt()}\n\n${project}` : this.systemPrompt()
+    const system = this.liveSystem(userContent || transcript)
     const messages = buildMessages(
       { system, history, transcript },
       opts.heard === undefined ? TRANSCRIPT_IN_PROMPT : AUTO_TRANSCRIPT_IN_PROMPT
@@ -250,6 +249,17 @@ export class ChatService extends EventEmitter {
       if (probe && this.probe === probe) this.probe = null
       if (committed) this.setBusy(false)
     }
+  }
+
+  /**
+   * The system message of a live answer: fixed rules first, then the project's brief for the fast
+   * model and its memory (one message, no extra call; stable prefix first for prompt caching).
+   */
+  private liveSystem(focus: string): string {
+    const project = this.deps.projectContext?.(focus) ?? ""
+    return project ? `${this.systemPrompt()}
+
+${project}` : this.systemPrompt()
   }
 
   private systemPrompt(): string {
