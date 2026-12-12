@@ -142,6 +142,16 @@ export class VoiceProfileStore extends EventEmitter {
   }
 
   /**
+   * The automatic refresh after a meeting ends. A profile the user wrote or edited by hand (source
+   * "manual") is theirs: it is never replaced behind their back. "Rebuild from meetings" still
+   * replaces it, because the user asked for that.
+   */
+  async refreshAfterMeeting(): Promise<VoiceProfile | null> {
+    if (this.data.source === "manual" && this.data.profile) return null
+    return this.rebuildFromMeetings()
+  }
+
+  /**
    * Read the recent meetings and describe how the user talks. Runs after a meeting or when the
    * user asks; never from an answer. A failed pass leaves the previous profile untouched.
    */

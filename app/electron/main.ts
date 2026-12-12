@@ -144,7 +144,7 @@ function bootstrap(): void {
       // The style profile learns from the meeting that just ended, in the background and only
       // when the user turned voice matching on. A meeting kept on this computer starts nothing:
       // it must not even cause a network call.
-      if (settings.get().voiceMatch && !meeting.localOnly) void voice.rebuildFromMeetings()
+      if (settings.get().voiceMatch && !meeting.localOnly) void voice.refreshAfterMeeting()
     },
     // Discard keeps nothing, including the minute-by-minute copy.
     onDiscarded: () => autosave.discard()

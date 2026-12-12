@@ -316,6 +316,16 @@ describe("VoiceProfileStore", () => {
     const fromSample = await store.setManual({ sample: "Look, we can ship it Friday if nobody breaks main again." })
     expect(fromSample?.profile.profile).toBe(PROFILE_TEXT)
     expect(chats).toHaveLength(2)
+
+    // The refresh after a meeting never replaces a profile the user wrote; the explicit rebuild does.
+    expect(await store.refreshAfterMeeting()).toBeNull()
+    expect(chats).toHaveLength(2)
+    expect(store.get().source).toBe("manual")
+    const rebuilt = await store.rebuildFromMeetings()
+    expect(rebuilt?.source).toBe("meetings")
+    expect(chats).toHaveLength(3)
+    // Learned from meetings again: the automatic refresh may update it.
+    expect(await store.refreshAfterMeeting()).not.toBeNull()
   })
 
   it("has nothing to build when no meeting has the user's own lines", async () => {
