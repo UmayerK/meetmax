@@ -256,7 +256,10 @@ export class ProjectStore extends EventEmitter {
       if (!meeting.projectId) this.deps.meetings.save({ ...meeting, projectId: project.id }, true)
 
       const digest = await this.digest(meeting, project)
-      if (!digest) return null
+      if (!digest) {
+        console.warn(`[projects] the digest for meeting ${meeting.id} could not be read; the project was not updated`)
+        return null
+      }
       // Another meeting may have finished while the model was answering; fold into what is on
       // disk now, not into the copy this call read before the await.
       const current = this.get(project.id) ?? project

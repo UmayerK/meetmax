@@ -189,6 +189,10 @@ export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
   // Reasoning models spend the cap on thinking before the first visible word (measured: deepseek-v4.1-flash
   // returned empty answers at 900, docs/voice-match/RESEARCH.md), so they get no cap at all.
   if (/^(gpt-5|o[1-9])|deepseek|qwq|-r1\b|thinking|reasoner/i.test(name)) return undefined
+  // End-of-meeting notes run once, after the call, where accuracy matters and speed does not
+  // (contract 1.12.0, invariant 6). A cap there cut gpt-oss-120b's report off after DECISIONS on a
+  // real meeting (its hidden reasoning shares the budget), losing every action item.
+  if (isNotesTask(task)) return undefined
   switch (task) {
     case "auto":
       return 180
@@ -196,10 +200,6 @@ export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
       return 120
     case "vision":
       return 400
-    case "report":
-      return 1400
-    case "requests":
-      return 1200
     default:
       return 900
   }

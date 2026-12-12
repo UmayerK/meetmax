@@ -79,7 +79,11 @@ describe("Llm routing (plans + notes model)", () => {
     expect(maxTokensFor("answer", "deepseek/deepseek-v4.1-flash")).toBeUndefined()
     expect(maxTokensFor("report", "openai/o3-mini")).toBeUndefined()
     expect(maxTokensFor("answer", "openai/gpt-oss-120b")).toBe(900)
-    expect(maxTokensFor("report", "anthropic/claude-sonnet-5.5")).toBe(1400)
+    // End-of-meeting notes are never capped: a cap truncated gpt-oss-120b reports on a real meeting.
+    expect(maxTokensFor("report", "anthropic/claude-sonnet-5.5")).toBeUndefined()
+    expect(maxTokensFor("report", "openai/gpt-oss-120b")).toBeUndefined()
+    expect(maxTokensFor("requests", "openai/gpt-oss-120b")).toBeUndefined()
+    expect(maxTokensFor("auto", "openai/gpt-oss-120b")).toBe(180)
   })
 
   it("the plan gate's message reaches the user as written, and relay refusals say why", () => {
