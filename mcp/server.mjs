@@ -7,7 +7,7 @@ import { promisify } from "node:util"
 import { createLazyBridge } from "./bridge-client.mjs"
 
 const SERVER_NAME = "meetmax"
-const SERVER_VERSION = "1.11.0"
+const SERVER_VERSION = "1.12.0"
 const SUPPORTED_PROTOCOLS = ["2024-11-05", "2025-03-26", "2025-06-18"]
 const LATEST_PROTOCOL = "2025-06-18"
 const INSTRUCTIONS =

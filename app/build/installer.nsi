@@ -54,7 +54,7 @@ VIAddVersionKey "LegalCopyright" "${PUBLISHER}"
 !define MUI_WELCOMEPAGE_TEXT "Meetmax listens to your meetings on this computer, transcribes them locally, and shows the answer when a question is asked.$\r$\n$\r$\nIt also connects to a coding agent (Claude Code, Codex, Hermes) over MCP.$\r$\n$\r$\nThis installs for the current Windows user only. No administrator password is needed."
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Meetmax is installed in the folder below. Click Install to continue."
 !define MUI_FINISHPAGE_TITLE "${APP_NAME} is installed"
-!define MUI_FINISHPAGE_TEXT "${APP_NAME} will now start and guide you through setting up your API key and connecting an agent.$\r$\n$\r$\nIt starts in the tray: press Ctrl+Space to show the toolbar, or use the tray icon menu."
+!define MUI_FINISHPAGE_TEXT "${APP_NAME} will now start and guide you through setting up your API key and connecting an agent.$\r$\n$\r$\nIt runs in the tray. Press Ctrl+Space to show the toolbar."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Start ${APP_NAME} and set it up"
 
