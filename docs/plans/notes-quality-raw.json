@@ -1,14 +1,9 @@
 {
- "generatedAt": "2026-12-11T23:37:05.192Z",
+ "generatedAt": "2026-12-12T06:32:50.956Z",
  "rubric": "docs/plans/notes-rubric.md",
  "data": {
-  "distinctMeetings": 3,
-  "split": {
-   "label": "M3",
-   "cutIndex": 108,
-   "firstHalfSpeechMin": 6.64,
-   "secondHalfSpeechMin": 6.67
-  },
+  "distinctMeetings": 5,
+  "split": null,
   "items": [
    {
     "id": "M1",
@@ -35,32 +30,8 @@
     }
    },
    {
-    "id": "M3-H1",
+    "id": "M3",
     "primary": true,
-    "stats": {
-     "segments": 108,
-     "speechMin": 6.64,
-     "wallMin": 6.6,
-     "words": 1245,
-     "youWords": 659,
-     "chars": 6742
-    }
-   },
-   {
-    "id": "M3-H2",
-    "primary": true,
-    "stats": {
-     "segments": 74,
-     "speechMin": 6.67,
-     "wallMin": 34.7,
-     "words": 732,
-     "youWords": 450,
-     "chars": 3969
-    }
-   },
-   {
-    "id": "M3-FULL",
-    "primary": false,
     "stats": {
      "segments": 182,
      "speechMin": 13.35,
@@ -69,11 +40,33 @@
      "youWords": 1109,
      "chars": 10707
     }
+   },
+   {
+    "id": "M4",
+    "primary": true,
+    "stats": {
+     "segments": 61,
+     "speechMin": 4.03,
+     "wallMin": 4.5,
+     "words": 518,
+     "youWords": 0,
+     "chars": 2892
+    }
+   },
+   {
+    "id": "M5",
+    "primary": true,
+    "stats": {
+     "segments": 13,
+     "speechMin": 0.84,
+     "wallMin": 3,
+     "words": 101,
+     "youWords": 0,
+     "chars": 567
+    }
    }
   ],
-  "notes": [
-   "M3 split into two halves at segment 108: 6.6 and 6.7 min of speech"
-  ]
+  "notes": []
  },
  "arms": {
   "OLD": {
@@ -98,31 +91,31 @@
   {
    "challenger": "NEW",
    "primary": {
-    "win": 4,
+    "win": 5,
     "tie": 0,
     "loss": 0,
-    "n": 4
+    "n": 5
    },
-   "full": "win",
+   "full": null,
    "clearWin": true,
    "criterionMeans": {
     "challenger": {
-     "c1": 5,
-     "c2": 5,
+     "c1": 4.8,
+     "c2": 4.8,
      "c3": 5,
-     "c4": 4.88,
+     "c4": 4.9,
      "c5": 5,
      "c6": 5,
-     "weighted": 4.98
+     "weighted": 4.94
     },
     "OLD": {
-     "c1": 3.5,
-     "c2": 3.5,
-     "c3": 4.63,
-     "c4": 3.75,
-     "c5": 2.38,
-     "c6": 2.25,
-     "weighted": 3.09
+     "c1": 4.6,
+     "c2": 4.1,
+     "c3": 4.6,
+     "c4": 4.3,
+     "c5": 3.3,
+     "c6": 3.3,
+     "weighted": 3.85
     }
    },
    "positionConsistency": 1,
@@ -229,134 +222,9 @@
       }
      ]
     },
-    "M3-H1": {
+    "M3": {
      "outcome": "win",
      "picks": [
-      {
-       "run": 1,
-       "slotA": "NEW",
-       "judgePick": "NEW",
-       "rulePick": "NEW",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 4,
-        "c5": 5,
-        "c6": 5
-       },
-       "old": {
-        "c1": 3,
-        "c2": 3,
-        "c3": 4,
-        "c4": 2,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 2.38
-      },
-      {
-       "run": 0,
-       "slotA": "OLD",
-       "judgePick": "NEW",
-       "rulePick": "NEW",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 5,
-        "c5": 5,
-        "c6": 5
-       },
-       "old": {
-        "c1": 3,
-        "c2": 3,
-        "c3": 4,
-        "c4": 2,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 2.5
-      }
-     ]
-    },
-    "M3-H2": {
-     "outcome": "win",
-     "picks": [
-      {
-       "run": 0,
-       "slotA": "NEW",
-       "judgePick": "NEW",
-       "rulePick": "NEW",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 5,
-        "c5": 5,
-        "c6": 5
-       },
-       "old": {
-        "c1": 1,
-        "c2": 2,
-        "c3": 4,
-        "c4": 3,
-        "c5": 1,
-        "c6": 2
-       },
-       "weightedDiff": 3.13
-      },
-      {
-       "run": 1,
-       "slotA": "OLD",
-       "judgePick": "NEW",
-       "rulePick": "NEW",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 5,
-        "c5": 5,
-        "c6": 5
-       },
-       "old": {
-        "c1": 1,
-        "c2": 2,
-        "c3": 5,
-        "c4": 3,
-        "c5": 1,
-        "c6": 2
-       },
-       "weightedDiff": 3
-      }
-     ]
-    },
-    "M3-FULL": {
-     "outcome": "win",
-     "picks": [
-      {
-       "run": 0,
-       "slotA": "OLD",
-       "judgePick": "NEW",
-       "rulePick": "NEW",
-       "challenger": {
-        "c1": 5,
-        "c2": 2,
-        "c3": 5,
-        "c4": 5,
-        "c5": 4,
-        "c6": 5
-       },
-       "old": {
-        "c1": 1,
-        "c2": 1,
-        "c3": 3,
-        "c4": 2,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 2.38
-      },
       {
        "run": 1,
        "slotA": "NEW",
@@ -364,21 +232,146 @@
        "rulePick": "NEW",
        "challenger": {
         "c1": 4,
-        "c2": 2,
+        "c2": 5,
         "c3": 5,
         "c4": 4,
-        "c5": 4,
-        "c6": 4
+        "c5": 5,
+        "c6": 5
        },
        "old": {
-        "c1": 1,
-        "c2": 1,
+        "c1": 4,
+        "c2": 2,
         "c3": 4,
-        "c4": 2,
+        "c4": 4,
         "c5": 2,
-        "c6": 2
+        "c6": 3
        },
        "weightedDiff": 1.88
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 4,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 2,
+        "c3": 4,
+        "c4": 5,
+        "c5": 2,
+        "c6": 4
+       },
+       "weightedDiff": 1.75
+      }
+     ]
+    },
+    "M4": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 0,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 4,
+        "c3": 4,
+        "c4": 3,
+        "c5": 5,
+        "c6": 4
+       },
+       "weightedDiff": 0.75
+      },
+      {
+       "run": 1,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 5,
+        "c3": 4,
+        "c4": 3,
+        "c5": 5,
+        "c6": 5
+       },
+       "weightedDiff": 0.5
+      }
+     ]
+    },
+    "M5": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 4,
+        "c5": 3,
+        "c6": 3
+       },
+       "weightedDiff": 1
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 4,
+        "c5": 3,
+        "c6": 4
+       },
+       "weightedDiff": 0.88
       }
      ]
     }
@@ -387,31 +380,31 @@
   {
    "challenger": "PROMPT_ONLY",
    "primary": {
-    "win": 3,
-    "tie": 1,
+    "win": 2,
+    "tie": 0,
     "loss": 0,
-    "n": 4
+    "n": 2
    },
    "full": null,
    "clearWin": true,
    "criterionMeans": {
     "challenger": {
-     "c1": 4.63,
-     "c2": 4.25,
-     "c3": 4.25,
-     "c4": 4.75,
-     "c5": 3.5,
-     "c6": 4.38,
-     "weighted": 4.09
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 4.25,
+     "weighted": 4.53
     },
     "OLD": {
-     "c1": 3.75,
-     "c2": 3.75,
-     "c3": 4.88,
-     "c4": 4,
-     "c5": 2.75,
+     "c1": 5,
+     "c2": 4.5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3.5,
      "c6": 2.5,
-     "weighted": 3.39
+     "weighted": 4.06
     }
    },
    "positionConsistency": 1,
@@ -515,108 +508,6 @@
         "c6": 2
        },
        "weightedDiff": 0.63
-      }
-     ]
-    },
-    "M3-H1": {
-     "outcome": "tie",
-     "picks": [
-      {
-       "run": 1,
-       "slotA": "PROMPT_ONLY",
-       "judgePick": "tie",
-       "rulePick": "tie",
-       "challenger": {
-        "c1": 4,
-        "c2": 2,
-        "c3": 2,
-        "c4": 4,
-        "c5": 2,
-        "c6": 4
-       },
-       "old": {
-        "c1": 3,
-        "c2": 3,
-        "c3": 5,
-        "c4": 2,
-        "c5": 2,
-        "c6": 3
-       },
-       "weightedDiff": 0
-      },
-      {
-       "run": 0,
-       "slotA": "OLD",
-       "judgePick": "tie",
-       "rulePick": "tie",
-       "challenger": {
-        "c1": 4,
-        "c2": 2,
-        "c3": 2,
-        "c4": 4,
-        "c5": 2,
-        "c6": 4
-       },
-       "old": {
-        "c1": 3,
-        "c2": 3,
-        "c3": 5,
-        "c4": 2,
-        "c5": 2,
-        "c6": 3
-       },
-       "weightedDiff": 0
-      }
-     ]
-    },
-    "M3-H2": {
-     "outcome": "win",
-     "picks": [
-      {
-       "run": 0,
-       "slotA": "PROMPT_ONLY",
-       "judgePick": "PROMPT_ONLY",
-       "rulePick": "PROMPT_ONLY",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 5,
-        "c5": 4,
-        "c6": 5
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 5,
-        "c4": 4,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 1.88
-      },
-      {
-       "run": 1,
-       "slotA": "OLD",
-       "judgePick": "PROMPT_ONLY",
-       "rulePick": "PROMPT_ONLY",
-       "challenger": {
-        "c1": 4,
-        "c2": 5,
-        "c3": 5,
-        "c4": 5,
-        "c5": 4,
-        "c6": 5
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 4,
-        "c4": 4,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 1.88
       }
      ]
     }
@@ -625,31 +516,31 @@
   {
    "challenger": "MODEL_ONLY",
    "primary": {
-    "win": 4,
+    "win": 2,
     "tie": 0,
     "loss": 0,
-    "n": 4
+    "n": 2
    },
    "full": null,
    "clearWin": true,
    "criterionMeans": {
     "challenger": {
-     "c1": 4.75,
+     "c1": 5,
      "c2": 5,
      "c3": 5,
-     "c4": 4.5,
-     "c5": 4.25,
-     "c6": 2.75,
-     "weighted": 4.34
+     "c4": 5,
+     "c5": 4,
+     "c6": 2,
+     "weighted": 4.25
     },
     "OLD": {
-     "c1": 3.5,
-     "c2": 3.75,
+     "c1": 5,
+     "c2": 4.5,
      "c3": 5,
-     "c4": 4,
-     "c5": 2.5,
+     "c4": 5,
+     "c5": 3,
      "c6": 2.75,
-     "weighted": 3.31
+     "weighted": 3.91
     }
    },
    "positionConsistency": 1,
@@ -753,108 +644,6 @@
         "c6": 2
        },
        "weightedDiff": 0.38
-      }
-     ]
-    },
-    "M3-H1": {
-     "outcome": "win",
-     "picks": [
-      {
-       "run": 1,
-       "slotA": "MODEL_ONLY",
-       "judgePick": "MODEL_ONLY",
-       "rulePick": "MODEL_ONLY",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 4,
-        "c5": 5,
-        "c6": 4
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 5,
-        "c4": 2,
-        "c5": 2,
-        "c6": 3
-       },
-       "weightedDiff": 2.13
-      },
-      {
-       "run": 0,
-       "slotA": "OLD",
-       "judgePick": "MODEL_ONLY",
-       "rulePick": "MODEL_ONLY",
-       "challenger": {
-        "c1": 5,
-        "c2": 5,
-        "c3": 5,
-        "c4": 4,
-        "c5": 5,
-        "c6": 4
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 5,
-        "c4": 2,
-        "c5": 2,
-        "c6": 2
-       },
-       "weightedDiff": 2.25
-      }
-     ]
-    },
-    "M3-H2": {
-     "outcome": "win",
-     "picks": [
-      {
-       "run": 1,
-       "slotA": "OLD",
-       "judgePick": "MODEL_ONLY",
-       "rulePick": "MODEL_ONLY",
-       "challenger": {
-        "c1": 4,
-        "c2": 5,
-        "c3": 5,
-        "c4": 4,
-        "c5": 4,
-        "c6": 3
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 5,
-        "c4": 4,
-        "c5": 2,
-        "c6": 3
-       },
-       "weightedDiff": 1.25
-      },
-      {
-       "run": 0,
-       "slotA": "MODEL_ONLY",
-       "judgePick": "MODEL_ONLY",
-       "rulePick": "MODEL_ONLY",
-       "challenger": {
-        "c1": 4,
-        "c2": 5,
-        "c3": 5,
-        "c4": 4,
-        "c5": 4,
-        "c6": 3
-       },
-       "old": {
-        "c1": 2,
-        "c2": 3,
-        "c3": 5,
-        "c4": 4,
-        "c5": 2,
-        "c6": 3
-       },
-       "weightedDiff": 1.25
       }
      ]
     }
@@ -935,11 +724,53 @@
      "nextSteps": 10,
      "followUpQuestions": 0,
      "keyPoints": 8
+    },
+    "M5": {
+     "prompt_tokens": 568,
+     "completion_tokens": 805,
+     "reasoning_tokens": 550,
+     "cost": 0.0004593,
+     "finish": "stop",
+     "ms": 2883,
+     "provider": "BaseTen",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 5
+    },
+    "M3": {
+     "prompt_tokens": 3084,
+     "completion_tokens": 1259,
+     "reasoning_tokens": 736,
+     "cost": 0.0009379,
+     "finish": "stop",
+     "ms": 3880,
+     "provider": "BaseTen",
+     "actionItems": 5,
+     "decisions": 0,
+     "nextSteps": 3,
+     "followUpQuestions": 3,
+     "keyPoints": 7
+    },
+    "M4": {
+     "prompt_tokens": 1070,
+     "completion_tokens": 1341,
+     "reasoning_tokens": 933,
+     "cost": 0.0007775,
+     "finish": "stop",
+     "ms": 4024,
+     "provider": "BaseTen",
+     "actionItems": 5,
+     "decisions": 3,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 5
     }
    },
-   "totalCost": 0.00263,
-   "meanPromptTokens": 1275,
-   "meanCompletionTokens": 796
+   "totalCost": 0.0048,
+   "meanPromptTokens": 1387,
+   "meanCompletionTokens": 923
   },
   "NEW": {
    "model": "anthropic/claude-sonnet-5.5",
@@ -1014,11 +845,53 @@
      "nextSteps": 3,
      "followUpQuestions": 1,
      "keyPoints": 8
+    },
+    "M5": {
+     "prompt_tokens": 749,
+     "completion_tokens": 388,
+     "reasoning_tokens": 0,
+     "cost": 0.005378,
+     "finish": "stop",
+     "ms": 2665,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 3
+    },
+    "M3": {
+     "prompt_tokens": 4405,
+     "completion_tokens": 885,
+     "reasoning_tokens": 0,
+     "cost": 0.01766,
+     "finish": "stop",
+     "ms": 7551,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 3,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 1,
+     "keyPoints": 9
+    },
+    "M4": {
+     "prompt_tokens": 1522,
+     "completion_tokens": 1611,
+     "reasoning_tokens": 836,
+     "cost": 0.019154,
+     "finish": "stop",
+     "ms": 10594,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 6,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 6
     }
    },
-   "totalCost": 0.0455,
-   "meanPromptTokens": 2101,
-   "meanCompletionTokens": 490
+   "totalCost": 0.0877,
+   "meanPromptTokens": 2148,
+   "meanCompletionTokens": 667
   },
   "PROMPT_ONLY": {
    "model": "openai/gpt-oss-120b",
@@ -1093,11 +966,53 @@
      "nextSteps": 4,
      "followUpQuestions": 2,
      "keyPoints": 7
+    },
+    "M3": {
+     "prompt_tokens": 3060,
+     "completion_tokens": 1028,
+     "reasoning_tokens": 582,
+     "cost": 0.00082,
+     "finish": "stop",
+     "ms": 3077,
+     "provider": "BaseTen",
+     "actionItems": 2,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 3,
+     "keyPoints": 5
+    },
+    "M5": {
+     "prompt_tokens": 544,
+     "completion_tokens": 868,
+     "reasoning_tokens": 615,
+     "cost": 0.0004884,
+     "finish": "stop",
+     "ms": 2613,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 2,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 4
+    },
+    "M4": {
+     "prompt_tokens": 1046,
+     "completion_tokens": 1132,
+     "reasoning_tokens": 722,
+     "cost": 0.0006706,
+     "finish": "stop",
+     "ms": 3477,
+     "provider": "BaseTen",
+     "actionItems": 6,
+     "decisions": 4,
+     "nextSteps": 2,
+     "followUpQuestions": 0,
+     "keyPoints": 5
     }
    },
-   "totalCost": 0.00262,
-   "meanPromptTokens": 1479,
-   "meanCompletionTokens": 751
+   "totalCost": 0.0046,
+   "meanPromptTokens": 1506,
+   "meanCompletionTokens": 848
   },
   "MODEL_ONLY": {
    "model": "anthropic/claude-sonnet-5.5",
@@ -1172,11 +1087,53 @@
      "nextSteps": 3,
      "followUpQuestions": 5,
      "keyPoints": 10
+    },
+    "M5": {
+     "prompt_tokens": 782,
+     "completion_tokens": 363,
+     "reasoning_tokens": 0,
+     "cost": 0.005194,
+     "finish": "stop",
+     "ms": 2532,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 3
+    },
+    "M3": {
+     "prompt_tokens": 4438,
+     "completion_tokens": 893,
+     "reasoning_tokens": 0,
+     "cost": 0.017806,
+     "finish": "stop",
+     "ms": 7092,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 4,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 0,
+     "keyPoints": 8
+    },
+    "M4": {
+     "prompt_tokens": 1555,
+     "completion_tokens": 1719,
+     "reasoning_tokens": 936,
+     "cost": 0.0203,
+     "finish": "stop",
+     "ms": 11723,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 6,
+     "decisions": 3,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 6
     }
    },
-   "totalCost": 0.06367,
-   "meanPromptTokens": 1802,
-   "meanCompletionTokens": 913
+   "totalCost": 0.10697,
+   "meanPromptTokens": 1973,
+   "meanCompletionTokens": 943
   }
  },
  "judgeCalls": [
@@ -2089,15 +2046,225 @@
     "reasoning_tokens": 1654,
     "cost": 0.03717
    }
+  },
+  {
+   "key": "NEW|M4|0",
+   "challenger": "NEW",
+   "item": "M4",
+   "run": 0,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 4,
+     "c2": 4,
+     "c3": 4,
+     "c4": 3,
+     "c5": 5,
+     "c6": 4
+    },
+    "winner": "A",
+    "reason": "Notes A captures every action item, owner, deadline, and decision accurately and concisely. Notes B misses a fallback decision on the notes prompt, treats an existing ownership fact as a decision, and moves one action item to next steps without its owner or timing."
+   },
+   "usage": {
+    "prompt_tokens": 2735,
+    "completion_tokens": 1574,
+    "reasoning_tokens": 1451,
+    "cost": 0.031815
+   }
+  },
+  {
+   "key": "NEW|M4|1",
+   "challenger": "NEW",
+   "item": "M4",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 4,
+     "c4": 3,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Both sets of notes are faithful and concise, but B is more complete. A misses a contingency decision, upgrades an existing ownership fact into a decision, and moves one commitment with its timing out of the action items list. B captures every action item, owner, deadline, and decision accurately."
+   },
+   "usage": {
+    "prompt_tokens": 2735,
+    "completion_tokens": 1523,
+    "reasoning_tokens": 1393,
+    "cost": 0.03105
+   }
+  },
+  {
+   "key": "NEW|M3|1",
+   "challenger": "NEW",
+   "item": "M3",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 4,
+     "c4": 4,
+     "c5": 2,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A are faithful, concise, and assign all action items and deadlines accurately. Notes B assign a reminder task to the wrong participant, misread the end of the call by asking whether an already-completed update will finish, and include repetitive filler and answered follow-up questions."
+   },
+   "usage": {
+    "prompt_tokens": 5267,
+    "completion_tokens": 1650,
+    "reasoning_tokens": 1522,
+    "cost": 0.040551
+   }
+  },
+  {
+   "key": "NEW|M3|0",
+   "challenger": "NEW",
+   "item": "M3",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 4,
+     "c4": 5,
+     "c5": 2,
+     "c6": 4
+    },
+    "B": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately tracks the full arc of the conversation, assigns all action item owners and deadlines correctly, and remains faithful and concise. Notes A assigns the wrong owner to a reminder task, drops its deadline, and misreads the ending by treating an already-completed software update as still pending."
+   },
+   "usage": {
+    "prompt_tokens": 5267,
+    "completion_tokens": 1609,
+    "reasoning_tokens": 1479,
+    "cost": 0.039936
+   }
+  },
+  {
+   "key": "NEW|M5|1",
+   "challenger": "NEW",
+   "item": "M5",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 3,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A accurately captures the scope of the database decision and stays concise with minimal repetition. Notes B misinterprets the migration as applying only to one large account rather than being prompted by its size, omits the decision reversal from the decisions section, and repeats the same points across multiple sections."
+   },
+   "usage": {
+    "prompt_tokens": 1767,
+    "completion_tokens": 2083,
+    "reasoning_tokens": 1954,
+    "cost": 0.036546
+   }
+  },
+  {
+   "key": "NEW|M5|0",
+   "challenger": "NEW",
+   "item": "M5",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 3,
+     "c6": 4
+    },
+    "B": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B is more faithful, concise, and captures the reversed decision clearly in the decisions section. Notes A misreads the scope of the technical migration, omits the decision reversal from the decisions section, and repeats more content across sections."
+   },
+   "usage": {
+    "prompt_tokens": 1767,
+    "completion_tokens": 1851,
+    "reasoning_tokens": 1733,
+    "cost": 0.033066
+   }
   }
  ],
  "cost": {
-  "generation": 0.11442,
-  "judging": 0.6885
+  "generation": 0.20407,
+  "judging": 0.90146
  },
  "spend": {
-  "totalUsd": 1.30138,
-  "calls": 229,
+  "totalUsd": 1.60399,
+  "calls": 247,
   "costReportedOnAllCalls": true,
   "keyUsageBefore": 16.071781147,
   "keyUsageAfter": 17.373161013

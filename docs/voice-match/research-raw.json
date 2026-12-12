@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T23:37:05.199Z",
+ "generatedAt": "2026-12-12T06:32:50.963Z",
  "design": {
   "meeting": "longest stored meeting (M3), the only one with microphone ('you') speech",
   "trainSegmentsBefore": 92,
@@ -3395,8 +3395,8 @@
   "judging": 0.47035
  },
  "spend": {
-  "totalUsd": 1.30138,
-  "calls": 229,
+  "totalUsd": 1.60399,
+  "calls": 247,
   "costReportedOnAllCalls": true,
   "keyUsageBefore": 16.071781147,
   "keyUsageAfter": 17.373161013

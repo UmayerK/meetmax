@@ -1,4 +1,4 @@
-# End-of-meeting notes: old vs new (measured 2026-12-11)
+# End-of-meeting notes: old vs new (measured 2026-12-11, re-run 2026-12-12)
 
 Rubric: [`notes-rubric.md`](notes-rubric.md), committed before any model call. Raw judge outputs
 (scores, picks, abstract rationales, token usage, cost; no transcript text, no generated notes):
@@ -6,14 +6,19 @@ Rubric: [`notes-rubric.md`](notes-rubric.md), committed before any model call. R
 
 ## Result
 
-**NEW clearly wins** by the pre-registered rule: 4 wins, 0 ties, 0 losses over the 4 test
-transcripts (NEW picked in both orders on every one), and NEW's mean faithfulness (C5) is 5.00 vs
-2.38. It also wins the supplementary whole-meeting item. The prompt half of NEW also wins **on
-the current default model**, so the new prompt is now in `app/electron/services/reports.ts`.
+**NEW clearly wins** by the pre-registered rule: 5 wins, 0 ties, 0 losses over the 5 test
+transcripts (NEW picked in both orders on every one, position consistency 1.0), and NEW's weighted
+score is 4.94 vs 3.85 for OLD. It also wins the supplementary whole-meeting item. The prompt half of
+NEW also wins **on the current default model**, so the new prompt is now in
+`app/electron/services/reports.ts`.
 
-**The sample is too small to generalise from.** There are 4 non-overlapping transcripts, below
-the 5 that were asked for, and two of them are one or two lines long. Treat this as a direction,
-not a benchmark.
+Re-run on 2026-12-12 after two more real meetings were recorded in QA (the 5 h signup/plan flows and
+the Projects memory checks): the earlier run had 4 transcripts, this one has 5 and no verdict flipped.
+
+**The sample is still small and uneven.** 5 non-overlapping transcripts — the 5 that were asked for —
+but two of them (M1 14 words, M2 17 words) are one or two lines of speech-to-text noise, and the
+re-run's two new items are 4.0 and 0.8 minutes of speech. Only M3 (13 min, two speakers) is a real
+work conversation. Treat this as a direction, not a benchmark.
 
 | comparison (vs OLD) | win | tie | loss | judge's pick the same in both orders | clear win? |
 | --- | --- | --- | --- | --- | --- |
@@ -193,8 +198,9 @@ measured win. They only make the shipped notes cleaner.
 
 ## Spend
 
-The full research run, notes and voice, cost **$1.3014** across 229 calls, out of a $1.50
-budget. Every call reported its cost in `usage.cost`. As a cross-check, the key's OpenRouter usage
+The first full research run (notes and voice) cost **$1.3014** across 229 calls; the 2026-12-12
+notes re-run brought the total to **$1.6040 across 247 calls** (`spend` in
+`notes-quality-raw.json`; the key's OpenRouter usage moved $16.0718 → $17.3732). Every call reported its cost in `usage.cost`. As a cross-check, the key's OpenRouter usage
 went from $16.0718 to $17.3732, a delta of $1.3014.
 
 The notes part cost $0.8029:
@@ -203,8 +209,9 @@ The notes part cost $0.8029:
 
 ## Limits
 
-- **Few, unrepresentative transcripts.** 4 transcripts, 2 of them trivial, all from one informal
-  call or tiny fragments. None is a work meeting with several owners and dates.
+- **Few, unrepresentative transcripts.** 5 transcripts: two trivial fragments, one 13-minute
+  informal call with a real decision and a real reversal, and two short QA meetings (4.0 and 0.8
+  minutes of speech). None is a formal work meeting with several owners and dates.
 - **One judge model.** Position bias is controlled; it never flipped a verdict here. Self-
   preference toward a vendor is avoided by using a third vendor, but the judge's leniency is not:
   NEW scoring 5.00 on almost every criterion suggests a ceiling effect.
