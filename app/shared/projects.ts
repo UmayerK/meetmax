@@ -309,22 +309,27 @@ function sameDecision(a: string, b: string): boolean {
  * ("we ship Thursday instead"). Only decisions taken at or before `at` can be overturned.
  */
 export function findReversed(project: Pick<Project, "decisions">, text: string, at: number): ProjectDecision | null {
+  return findAllReversed(project, text, at)[0] ?? null
+}
+
+/**
+ * Every earlier live decision this one overturns, closest subject first. Two live entries on the same
+ * subject (recorded by different meetings) are both retired, so neither stays "in force".
+ */
+export function findAllReversed(project: Pick<Project, "decisions">, text: string, at: number): ProjectDecision[] {
   const flips = negated(text)
   const changes = CHANGE.test(normText(text))
-  let best: ProjectDecision | null = null
-  let bestScore = 0
+  const hits: { d: ProjectDecision; overlap: number }[] = []
   for (const d of liveDecisions(project)) {
     if (d.at > at) continue
     const overlap = subjectOverlap(text, d.text)
     const opposite = flips !== negated(d.text)
-    // A flip needs the subject to match; a change ("instead", "moved to") may differ in the detail.
+    // A flip needs the subject to match; a change ("we ship Thursday instead" for "we ship Tuesday")
+    // differs in the detail by design, so it needs less overlap (0.67 there missed real changes).
     const hit = (opposite && overlap >= 0.67) || (changes && !opposite && overlap >= 0.5 && !sameDecision(text, d.text))
-    if (hit && overlap > bestScore) {
-      best = d
-      bestScore = overlap
-    }
+    if (hit) hits.push({ d, overlap })
   }
-  return best
+  return hits.sort((a, b) => b.overlap - a.overlap).map((h) => h.d)
 }
 
 /** What the model's `reverses` points at: an id first, else the closest live wording. */
@@ -437,15 +442,18 @@ export function applyDigest(
     // The same decision taken again, still in force: one entry.
     if (liveDecisions(project).some((d) => sameDecision(d.text, text))) continue
     const explicit = digest.reversals?.find((r) => normText(r.text) === normText(text) || similarity(r.text, text) >= 0.8)
-    const target = (explicit ? resolveDecision(project, explicit.reverses, at) : null) ?? findReversed(project, text, at)
+    const named = explicit ? resolveDecision(project, explicit.reverses, at) : null
+    const targets = [...new Set([...(named ? [named] : []), ...findAllReversed(project, text, at)])]
     const decision: ProjectDecision = { id: nextId("dec"), text, at, meetingId, status: "live" }
     project.decisions.push(decision)
-    if (target) {
-      target.status = "superseded"
-      target.supersededBy = decision.id
-      target.supersededAt = at
-      target.supersededMeetingId = meetingId
-      changes.push({ kind: "decision-reversed", text, id: decision.id, reversedId: target.id, reversedText: target.text })
+    if (targets.length > 0) {
+      for (const target of targets) {
+        target.status = "superseded"
+        target.supersededBy = decision.id
+        target.supersededAt = at
+        target.supersededMeetingId = meetingId
+        changes.push({ kind: "decision-reversed", text, id: decision.id, reversedId: target.id, reversedText: target.text })
+      }
     } else {
       changes.push({ kind: "decision", text, id: decision.id })
     }

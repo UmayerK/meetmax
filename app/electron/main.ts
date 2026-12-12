@@ -29,7 +29,7 @@ import { PlanService } from "./services/plan"
 import { BillingService, billingConfigFromEnv } from "./services/billing"
 import { UsageMeter } from "./services/usageMeter"
 import { machineHash } from "./services/machineId"
-import { planBlocked } from "./services/llm"
+import { isNotesTask, planBlocked, type LlmTask } from "./services/llm"
 import { OwnKeyService } from "./services/ownKey"
 import { keychainBox, sealLegacyOwnKey } from "./services/secretBox"
 import { ShortcutManager } from "./shortcuts"
@@ -76,9 +76,13 @@ function bootstrap(): void {
   }
   const billing = new BillingService({ config: billingConfig, file: path.join(userData, "billing.json"), box, hasOwnKey, machine: machineHash })
   // The answer-path gate: a synchronous read of the in-memory view, nothing awaited (invariant 1).
-  const relay = () => {
+  // A meeting that started with hours keeps its end-of-meeting notes for a while after it ends,
+  // even if the hours ran out during it: the meeting finishes, notes included (never cut it off).
+  let notesUntil = 0
+  const relay = (task: LlmTask) => {
     if (!billingConfig) return null
-    if (!billing.aiAllowed()) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
+    const notesForFinishedMeeting = isNotesTask(task) && Date.now() < notesUntil
+    if (!billing.aiAllowed() && !notesForFinishedMeeting) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
     const auth = billing.relayAuth()
     if (!auth) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
     return { baseUrl: auth.baseUrl.replace(/\/v1\/?$/, ""), token: auth.token }
@@ -244,6 +248,18 @@ function bootstrap(): void {
       // Meeting minutes, not answers: one event per recorded minute, queued on disk, sent off the answer path.
       const meter = new UsageMeter({ billing, file: path.join(userData, "usage-queue.json") })
       session.on("state", (s) => meter.onSessionState(s.status))
+      // Remember whether the meeting in progress had AI (hours left, or the in-meeting grace); when it
+      // ends, its notes may still go through the relay for 15 minutes.
+      let meetingHadAi = false
+      let lastStatus = "idle"
+      session.on("state", (s) => {
+        if (s.status !== "idle") meetingHadAi = meetingHadAi || billing.aiAllowed()
+        else if (lastStatus !== "idle") {
+          if (meetingHadAi) notesUntil = Date.now() + 15 * 60_000
+          meetingHadAi = false
+        }
+        lastStatus = s.status
+      })
       meter.start()
       app.on("will-quit", () => {
         meter.stop()

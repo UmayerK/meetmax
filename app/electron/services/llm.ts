@@ -52,8 +52,11 @@ export class Llm {
   constructor(
     private readonly settings: Pick<SettingsStore, "get" | "deviceId" | "appVersion">,
     private readonly box: SecretBox = PLAIN_BOX,
-    /** A synchronous in-memory read (BillingService.relayAuth); null when billing is off or signed out. */
-    private readonly relay: () => RelayAuth | null = () => null
+    /**
+     * A synchronous in-memory read (BillingService.relayAuth); null when billing is off or signed out.
+     * Given the task, so the gate can let a finished meeting's notes through while live answers stay blocked.
+     */
+    private readonly relay: (task: LlmTask) => RelayAuth | null = () => null
   ) {}
 
   languageInstruction(code?: LanguageCode): string {
@@ -81,7 +84,7 @@ ${key}`
 
   /** The plan's relay: one map lookup and a cached client, nothing awaited (invariant 1). */
   private relayRoute(task: LlmTask): Route {
-    const relay = this.relay()
+    const relay = this.relay(task)
     if (!relay) throw new Error(NO_PROVIDER)
     const baseUrl = `${relay.baseUrl.replace(/\/+$/, "")}/v1`
     const signature = `${baseUrl}\n${relay.token}`
@@ -101,7 +104,7 @@ ${key}`
       // best effort and must never take startup or "Start listening" down with it.
       let relay: RelayAuth | null = null
       try {
-        relay = this.relay()
+        relay = this.relay("answer")
       } catch {
         return
       }

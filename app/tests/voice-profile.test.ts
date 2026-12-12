@@ -361,5 +361,8 @@ describe("VoiceProfileStore", () => {
     await shared.rebuildFromMeetings()
     shared.setEnabled(true)
     expect(shared.agentText()).not.toBe("")
+    // Turning voice matching off takes the profile away from agents too, even with sharing left on.
+    shared.setEnabled(false)
+    expect(shared.agentText()).toBe("")
   })
 })

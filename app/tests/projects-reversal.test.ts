@@ -38,6 +38,21 @@ function withShipTuesday(): Project {
   return applyDigest(emptyProject("p1", "Billing"), digest({ decisions: ["We ship Tuesday"] }), nextId).project
 }
 
+describe("decision reversal — duplicates on the same subject", () => {
+  it("a reversal retires every live decision it overturns, not only the closest", () => {
+    const p = emptyProject("p2", "Release")
+    // Two meetings recorded the same decision in different words before dedupe could merge them.
+    p.decisions.push(
+      { id: "dec_a", text: "We ship the release on Tuesday", at: T0, meetingId: "m1", status: "live" },
+      { id: "dec_b", text: "The release ships Tuesday", at: T0 + DAY, meetingId: "m2", status: "live" }
+    )
+    const { project, changes } = applyDigest(p, digest({ meetingId: "m3", at: T0 + 2 * DAY, decisions: ["We are not shipping the release on Tuesday"] }), nextId)
+    const reversed = changes.filter((c) => c.kind === "decision-reversed").map((c) => c.reversedId).sort()
+    expect(reversed).toEqual(["dec_a", "dec_b"])
+    expect(liveDecisions(project).map((d) => d.text)).toEqual(["We are not shipping the release on Tuesday"])
+  })
+})
+
 describe("decision reversal — deterministic fallback", () => {
   it("a negation of the same subject supersedes the earlier decision and keeps it as history", () => {
     const before = withShipTuesday()

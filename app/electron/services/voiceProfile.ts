@@ -80,9 +80,9 @@ export class VoiceProfileStore extends EventEmitter {
     return this.enabled() ? this.cache : ""
   }
 
-  /** The profile for agents over the local bridge: only when the user chose to share it. */
+  /** The profile for agents over the local bridge: only while the feature is on and the user chose to share it. */
   agentText(): string {
-    if (this.deps.settings.get().voiceSendToAgents !== true) return ""
+    if (!this.enabled() || this.deps.settings.get().voiceSendToAgents !== true) return ""
     return this.cache
   }
 
