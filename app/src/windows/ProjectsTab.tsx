@@ -168,7 +168,7 @@ export function ProjectsTab() {
                 <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", active === p.id ? "bg-[#d6ff3f]" : "bg-white/15")} title={active === p.id ? t("Used for new meetings") : undefined} />
                 <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--ink)]">{p.name}</span>
                 {p.openAsks > 0 && <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-[1px] text-[10px] text-[var(--ink-2)]">{p.openAsks}</span>}
-                <span className="shrink-0 text-[10.5px] text-[var(--ink-3)]">{p.meetings > 0 ? t("{n} meetings", { n: p.meetings }) : t("no meetings")}</span>
+                <span className="shrink-0 text-[10.5px] text-[var(--ink-3)]">{p.meetings === 1 ? t("1 meeting") : p.meetings > 0 ? t("{n} meetings", { n: p.meetings }) : t("no meetings")}</span>
               </button>
             ))}
           </div>
@@ -273,7 +273,7 @@ export function ProjectsTab() {
                 <div className="section">{t("Recurring topics")}</div>
                 <div className="flex flex-wrap gap-1">
                   {view.topics.slice(0, 14).map((tp) => (
-                    <span key={tp.id} className="rounded-full bg-white/[0.07] px-2 py-[1px] text-[10.5px] text-[var(--ink-2)]" title={t("{n} meetings", { n: tp.meetingIds.length })}>
+                    <span key={tp.id} className="rounded-full bg-white/[0.07] px-2 py-[1px] text-[10.5px] text-[var(--ink-2)]" title={tp.meetingIds.length === 1 ? t("1 meeting") : t("{n} meetings", { n: tp.meetingIds.length })}>
                       {tp.label}
                     </span>
                   ))}
