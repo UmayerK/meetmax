@@ -3,7 +3,9 @@
 
 import type { AgentInput, AgentRecord, AgentTestResult, BridgeConfigSnippet, BridgeJob, BridgeStatus } from "./bridge"
 import type { LedgerView, RequestUserStatus } from "./requests"
+import type { VoiceManualInput, VoiceView } from "./voice"
 import type { CloudState } from "./cloud"
+import type { PlanId, PlanView } from "./plans"
 import type { ProjectSummary, ProjectView } from "./projects"
 import type {
   ChatChunk,
@@ -34,6 +36,19 @@ export interface InvokeMap {
   "requests:set-status": (id: string, status: RequestUserStatus) => LedgerView | null
   /** Remove a request the user says was never real. */
   "requests:remove": (id: string) => LedgerView | null
+
+  /** How the user talks: learned from their own microphone in past meetings, kept on this computer. */
+  "voice:get": () => VoiceView
+  /** Turn style matching on or off; the profile itself is not touched. */
+  "voice:set-enabled": (enabled: boolean) => VoiceView
+  /** Rebuild from recent meetings now (one background model pass); null when nothing usable came back. */
+  "voice:rebuild": () => VoiceView | null
+  /** Write the description by hand, or hand in one line the user actually said. */
+  "voice:set-manual": (input: VoiceManualInput) => VoiceView | null
+  /** Correct the model's wording, keeping the samples it read. */
+  "voice:update-text": (text: string) => VoiceView | null
+  /** Forget the profile; the file is removed. */
+  "voice:delete": () => VoiceView
 
   /** Projects: one long-lived memory per thread of work. */
   "projects:list": () => ProjectSummary[]
@@ -120,6 +135,17 @@ export interface InvokeMap {
   /** Open the account's plan page in the browser (signed in when the account is linked). */
   "plan:upgrade": () => void
 
+  /** Plans (docs/plans/1.12.0.md). With billing off every call returns status "billing-off" and makes no request. */
+  "billing:view": () => PlanView
+  "billing:refresh": () => PlanView
+  /** Email sign-in, step 1: the server sends a code (test mode returns it so QA can type it). */
+  "billing:sign-in-start": (email: string) => { ok: true; testCode?: string }
+  "billing:sign-in-verify": (email: string, code: string) => PlanView
+  "billing:sign-out": () => PlanView
+  /** Test-mode checkout with a test card number; never a live charge. */
+  "billing:checkout": (plan: Exclude<PlanId, "free">, card: string) => PlanView
+  "billing:cancel": () => PlanView
+
   /** The models an OpenAI-compatible endpoint offers (empty key: the saved one, or none). */
   "ownkey:models": (input: OwnKeyInput) => string[]
   /** Check the endpoint, key and model with one tiny request, then use them for every AI request. */
@@ -168,12 +194,15 @@ export interface EventMap {
   "meetings:changed": undefined
   "cloud:state": CloudState
   "plan:state": PlanState
+  "billing:view": PlanView
   "update:state": UpdateState
   /** The tray asked for the own-key form. */
   "ownkey:open": undefined
   "agents:changed": undefined
   /** The requests ledger changed (a meeting was folded in, or the user edited it). */
   "requests:changed": LedgerView
+  /** The voice profile, or the switch that uses it, changed. */
+  "voice:changed": VoiceView
   /** A project was created, renamed, removed, or its memory changed. */
   "projects:changed": ProjectSummary[]
 }
@@ -235,6 +264,13 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "plan:state",
   "plan:refresh",
   "plan:upgrade",
+  "billing:view",
+  "billing:refresh",
+  "billing:sign-in-start",
+  "billing:sign-in-verify",
+  "billing:sign-out",
+  "billing:checkout",
+  "billing:cancel",
   "ownkey:models",
   "ownkey:save",
   "ownkey:clear",
@@ -255,6 +291,12 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "requests:view",
   "requests:set-status",
   "requests:remove",
+  "voice:get",
+  "voice:set-enabled",
+  "voice:rebuild",
+  "voice:set-manual",
+  "voice:update-text",
+  "voice:delete",
   "projects:list",
   "projects:active",
   "projects:view",
@@ -284,10 +326,12 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "meetings:changed",
   "cloud:state",
   "plan:state",
+  "billing:view",
   "update:state",
   "ownkey:open",
   "agents:changed",
   "requests:changed",
+  "voice:changed",
   "projects:changed"
 ]
 

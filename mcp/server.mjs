@@ -7,12 +7,13 @@ import { promisify } from "node:util"
 import { createLazyBridge } from "./bridge-client.mjs"
 
 const SERVER_NAME = "meetmax"
-const SERVER_VERSION = "1.11.0"
+const SERVER_VERSION = "1.12.0"
 const SUPPORTED_PROTOCOLS = ["2024-11-05", "2025-03-26", "2025-06-18"]
 const LATEST_PROTOCOL = "2025-06-18"
 const INSTRUCTIONS =
   "Meetmax keeps the user's meeting running on their machine. Use these tools to read the live meeting " +
   "transcript and notes, search past meetings, keep the running list of what the boss and counterparts asked for, " +
+  "read each project's long-term memory (state of play, open asks, decisions in force, overturned decisions, topics), " +
   "and browse the connected repositories and pull requests. " +
   "If a tool says Meetmax is not running, ask the user to open it and turn on Settings → Agents."
 

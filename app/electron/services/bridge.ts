@@ -19,6 +19,7 @@ import {
   type MeetingSnapshot,
   type MeetingSummary
 } from "../../shared/bridge"
+import { MEMORY_LIMITS, type ProjectMemory, type ProjectSummary } from "../../shared/projects"
 import type { LedgerView, RequestUserStatus } from "../../shared/requests"
 import type { ChatMessage, Meeting, SessionState, Settings } from "../../shared/types"
 import { AgentError, defaultExec, type AgentsStore, type AskMode, type AskResult, type Exec } from "./agents"
@@ -40,6 +41,8 @@ const MAX_ANSWERS = 20
 const SNIPPET_RADIUS = 80
 const DEFAULT_SEARCH_LIMIT = 20
 const MAX_SEARCH_LIMIT = 100
+/** The most meeting lines one project-memory call returns. */
+const MAX_PROJECT_MEETINGS = MEMORY_LIMITS.maxMeetings
 
 export interface BridgeDeps {
   settings: { get(): Pick<Settings, "bridgeEnabled" | "bridgePort" | "prompts" | "activePromptId"> }
@@ -52,8 +55,22 @@ export interface BridgeDeps {
     setStatus(id: string, status: RequestUserStatus): LedgerView | null
     text(): string
   }
+  /**
+   * Project memory, read-only: what each project stored from its digested meetings. Meetings kept on
+   * this computer were never digested, so they add nothing here; the voice profile is never part of it.
+   */
+  projects?: {
+    list(): ProjectSummary[]
+    activeId(): string | null
+    memory(ref?: string | null, meetings?: number): ProjectMemory | null
+  }
   /** Where the questions and answers of the live conversation come from; without it snapshots carry none. */
   chat?: { getHistory(): ChatMessage[] }
+  /**
+   * The voice profile, for agents: agentText() is empty unless the user turned on "Let agents read
+   * the profile", so with the switch off nothing of it crosses the bridge.
+   */
+  voice?: { agentText(): string }
   logger: Pick<Logger, "info" | "warn" | "error" | "debug">
   version: string
   pid: number
@@ -451,6 +468,41 @@ export class AgentBridge {
       },
       {
         method: "GET",
+        pattern: /^\/projects$/,
+        run: () => {
+          const projects = this.projectsDep()
+          const activeId = projects.activeId()
+          return { activeId, projects: projects.list().map((p) => ({ ...p, active: p.id === activeId })) }
+        }
+      },
+      {
+        method: "GET",
+        pattern: /^\/projects\/memory$/,
+        run: ({ query }) => {
+          const projects = this.projectsDep()
+          const ref = (query.get("project") ?? "").trim()
+          if (ref.length > 120) throw new HttpError(400, "project must be a name or id of at most 120 characters")
+          const raw = query.get("meetings")
+          const meetings = raw === null || raw === "" ? undefined : Number(raw)
+          if (meetings !== undefined && (!Number.isInteger(meetings) || meetings < 1 || meetings > MAX_PROJECT_MEETINGS)) {
+            throw new HttpError(400, `meetings must be a whole number from 1 to ${MAX_PROJECT_MEETINGS}`)
+          }
+          const memory = projects.memory(ref || null, meetings)
+          if (!memory) throw new HttpError(404, ref ? `Unknown project: ${ref}` : "No projects yet")
+          return { memory }
+        }
+      },
+      {
+        method: "GET",
+        pattern: /^\/voice$/,
+        run: () => {
+          if (!this.deps.voice) throw new HttpError(503, "Voice matching is not available in this build")
+          const profile = this.deps.voice.agentText()
+          return profile ? { shared: true, profile } : { shared: false }
+        }
+      },
+      {
+        method: "GET",
         pattern: /^\/repo\/digest$/,
         run: ({ query }) => {
           const cwd = query.get("cwd") ?? process.env.MEETMAX_AGENT_CWD ?? os.homedir()
@@ -506,6 +558,11 @@ export class AgentBridge {
         }
       }
     ]
+  }
+
+  private projectsDep(): NonNullable<BridgeDeps["projects"]> {
+    if (!this.deps.projects) throw new HttpError(503, "Projects are not available in this build")
+    return this.deps.projects
   }
 
   private health(): BridgeHealth {

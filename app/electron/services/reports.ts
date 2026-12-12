@@ -78,20 +78,32 @@ export class ReportGenerator {
 
 export function buildReportPrompt(meeting: Meeting): string {
   const minutes = Math.max(1, Math.round(meeting.duration / 60000))
-  return `Analyze this meeting transcript (${minutes} min, ${new Date(meeting.startTime).toLocaleString()}).
+  // Measured against the previous prompt on real meetings (docs/plans/notes-quality.md): saying who
+  // "You"/"Them" are, forbidding invention and padding, and asking for an owner and a deadline on
+  // every action item is what moved the scores. The headers are unchanged, so parseReport still reads it.
+  return `Write the notes for this meeting (${minutes} min, ${new Date(meeting.startTime).toLocaleString()}). The transcript is automatic speech-to-text, so some words are misheard. "You:" lines are the user, from their microphone; "Them:" lines are everyone else on the call.
 
 TRANSCRIPT:
 """
 ${meeting.fullTranscriptText}
 """
 
-Reply using exactly these section headers, each on its own line, in this order. Use "- " bullets inside list sections. Leave a section empty if nothing applies.
+Rules:
+- Use only what the transcript says. Never invent people, tasks, owners, dates, numbers or decisions. If something is unclear, leave it out.
+- When a misheard word is clearly a known product, tool or technical term, write it with its usual spelling.
+- Keep it proportionate: a short meeting gets short notes. An empty section is better than a padded one, and nothing is repeated across sections.
+- Action items: one bullet per commitment or request, written as "Owner: task (deadline)". Owner is You, Them, or a name said in the transcript. Give the deadline only if one was said.
+- Decisions: only what the participants actually agreed or settled, not ideas or wishes.
+- Next steps: only steps that were said and are not already action items.
+- Follow-up questions: questions left open in the meeting, not new questions of your own.
+
+Reply using exactly these section headers, copied character for character, each on its own line, in this order. Use "- " bullets inside list sections. Leave a section empty if nothing applies.
 
 **${SECTIONS.title}:**
 (one line, a descriptive title)
 
 **${SECTIONS.overview}:**
-(2-3 sentences)
+(1-3 sentences)
 
 **${SECTIONS.keyPoints}:**
 **${SECTIONS.decisions}:**
@@ -101,29 +113,56 @@ Reply using exactly these section headers, each on its own line, in this order. 
 **${SECTIONS.topics}:**`
 }
 
-/** Parse the sectioned reply. Tolerates missing sections and stray markdown. */
+/** Models write the hyphen in "FOLLOW-UP" as any of these; gpt-oss-120b uses U+2011. */
+const HYPHENS = "\\-\\u2010-\\u2015"
+
+/**
+ * Parse the sectioned reply. Tolerates missing sections and stray markdown.
+ * A header only counts at the start of a line, followed by a colon, bold markers or the line end,
+ * so prose such as "no decisions were recorded" is never read as the Decisions header. A header on
+ * the last line, with nothing after it, still ends the section before it.
+ */
 export function parseReport(text: string, language: LanguageCode): MeetingSummary {
   const section = (name: string): string => {
-    const pattern = new RegExp(`\\*{0,2}${escapeRegex(name)}:?\\*{0,2}:?[ \\t]*\\n?([\\s\\S]*?)(?=\\n\\s*\\*{0,2}[A-Z][A-Z \\-]{2,}:?\\*{0,2}:?\\s*\\n|$)`, "i")
+    const label = escapeRegex(name).replace(/-/g, `[${HYPHENS}]`)
+    const header = `(?:^|\\n)[ \\t]*\\*{0,2}${label}(?:\\*{0,2}:\\*{0,2}|\\*{2}(?!\\w)|(?=[ \\t]*(?:\\n|$)))[ \\t]*\\n?`
+    // The next header ends the section. On the last line it needs its colon or bold markers, so a
+    // final plain bullet-less line ("roadmap") is still content, not a header.
+    const anyHeader = `\\*{0,2}[A-Z][A-Z ${HYPHENS}]{2,}`
+    const next = `(?=\\n\\s*${anyHeader}:?\\*{0,2}:?[ \\t]*\\n|\\n\\s*${anyHeader}(?:\\*{0,2}:|\\*{2})\\*{0,2}[ \\t]*$|$)`
+    const pattern = new RegExp(`${header}([\\s\\S]*?)${next}`, "i")
     return text.match(pattern)?.[1]?.trim() ?? ""
   }
   const bullets = (body: string): string[] =>
     body
       .split("\n")
-      .map((l) => l.replace(/^[\s•\-*\d.)]+/, "").trim())
+      .map((l) =>
+        l
+          .replace(/^[\s•\-*\d.)]+/, "")
+          // "- **You:** send the deck" and "*None.*": the bold and italic markers are layout, not content.
+          .replace(/\*\*/g, "")
+          .replace(/[*_]+$/, "")
+          .trim()
+      )
       .filter((l) => l.length > 0 && !/^\(.*\)$/.test(l))
       .slice(0, 12)
+  // "None beyond the listed action items." / "N/A": a placeholder for an empty section, not content.
+  const PLACEHOLDER = /^(none|n\/a|nothing|no (further|other|additional|open)\b)/i
+  const list = (body: string): string[] => {
+    const items = bullets(body)
+    return items.length === 1 && PLACEHOLDER.test(items[0]) ? [] : items
+  }
 
   const overviewRaw = section(SECTIONS.overview)
   return {
     title: section(SECTIONS.title).split("\n")[0].replace(/^["']|["']$/g, "").trim(),
     overview: overviewRaw.replace(/^\(.*\)$/, "").trim(),
-    keyPoints: bullets(section(SECTIONS.keyPoints)),
-    decisions: bullets(section(SECTIONS.decisions)),
-    actionItems: bullets(section(SECTIONS.actionItems)),
-    nextSteps: bullets(section(SECTIONS.nextSteps)),
-    followUpQuestions: bullets(section(SECTIONS.followUpQuestions)),
-    topics: bullets(section(SECTIONS.topics)),
+    keyPoints: list(section(SECTIONS.keyPoints)),
+    decisions: list(section(SECTIONS.decisions)),
+    actionItems: list(section(SECTIONS.actionItems)),
+    nextSteps: list(section(SECTIONS.nextSteps)),
+    followUpQuestions: list(section(SECTIONS.followUpQuestions)),
+    topics: list(section(SECTIONS.topics)),
     generatedAt: Date.now(),
     language
   }

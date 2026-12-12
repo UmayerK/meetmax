@@ -204,6 +204,16 @@ export interface Settings {
    * a running tally across meetings (the Requests tab and the agents' requests tools). Off: no pass runs.
    */
   requestTracking: boolean
+  /**
+   * Answer in the user's own spoken style, learned on this computer from what they said into the
+   * microphone in finished meetings. Off until turned on: nothing is read and no pass runs until then.
+   */
+  voiceMatch: boolean
+  /**
+   * Let the local agents (the MCP tools) see the voice profile. Off by default: the profile
+   * describes how the user talks, and it stays with the user unless they share it.
+   */
+  voiceSendToAgents: boolean
   stealth: boolean
   autoLaunch: boolean
   prompts: Prompt[]
@@ -213,6 +223,11 @@ export interface Settings {
   cloud: import("./cloud").CloudAccount | null
   /** The user's own OpenAI-compatible endpoint; when set, AI requests go there instead of the relay. Never synced. */
   ownKey: OwnKey | null
+  /**
+   * Own key only: a second model on the same endpoint for end-of-meeting notes and the requests pass,
+   * where accuracy matters and speed does not. Empty means the answer model does everything (today's behaviour).
+   */
+  notesModel: string
   /** The local agent bridge (127.0.0.1 only) that Meetmax's MCP server talks to. Never synced. */
   bridgeEnabled: boolean
   bridgePort: number
@@ -323,6 +338,10 @@ export const DEFAULT_SETTINGS: Settings = {
   suggestions: false,
   keepMeetingsLocal: false,
   requestTracking: true,
+  // Learned style is a personal thing: off until the user asks for it, and never shared with agents
+  // unless they say so separately.
+  voiceMatch: false,
+  voiceSendToAgents: false,
   stealth: true,
   autoLaunch: false,
   prompts: [DEFAULT_PROMPT],
@@ -330,6 +349,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: DEFAULT_SHORTCUTS,
   cloud: null,
   ownKey: null,
+  notesModel: "",
   bridgeEnabled: true,
   bridgePort: DEFAULT_BRIDGE_PORT,
   onboardingDone: false

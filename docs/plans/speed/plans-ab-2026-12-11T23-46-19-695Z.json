@@ -1,0 +1,470 @@
+{
+  "meta": {
+    "fixedDelayMs": 300,
+    "runsPerArm": 30,
+    "node": "v26.12.1",
+    "note": "on = real BillingService signed in to the test-mode server, gate + relay route + live UsageMeter; off = own key"
+  },
+  "slowdownP50": 0.00010334162765668488,
+  "mannWhitney": {
+    "u": 436,
+    "z": -0.2069819558672804,
+    "p": 0.8360240103599028
+  },
+  "summaries": [
+    {
+      "scenario": "plans-off",
+      "runs": 30,
+      "firstWordMs": {
+        "p50": 308.6849000000002,
+        "p90": 310.08309999999983,
+        "min": 307.6957999999995,
+        "max": 310.46229999999923
+      },
+      "overheadMs": {
+        "p50": 8.684900000000198,
+        "p90": 10.083099999999831,
+        "min": 7.695799999999508,
+        "max": 10.462299999999232
+      }
+    },
+    {
+      "scenario": "plans-on",
+      "runs": 30,
+      "firstWordMs": {
+        "p50": 308.71679999999924,
+        "p90": 310.11609999999996,
+        "min": 307.11269999999786,
+        "max": 310.22110000000066
+      },
+      "overheadMs": {
+        "p50": 8.716799999999239,
+        "p90": 10.11609999999996,
+        "min": 7.112699999997858,
+        "max": 10.22110000000066
+      }
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "plans-off",
+      "run": 0,
+      "firstWordMs": 308.1222,
+      "overheadMs": 8.12220000000002,
+      "totalMs": 446.74109999999996
+    },
+    {
+      "scenario": "plans-on",
+      "run": 0,
+      "firstWordMs": 310.11609999999996,
+      "overheadMs": 10.11609999999996,
+      "totalMs": 448.67319999999995
+    },
+    {
+      "scenario": "plans-on",
+      "run": 1,
+      "firstWordMs": 309.84429999999975,
+      "overheadMs": 9.844299999999748,
+      "totalMs": 448.87059999999974
+    },
+    {
+      "scenario": "plans-off",
+      "run": 1,
+      "firstWordMs": 308.52409999999963,
+      "overheadMs": 8.524099999999635,
+      "totalMs": 463.1405999999997
+    },
+    {
+      "scenario": "plans-off",
+      "run": 2,
+      "firstWordMs": 309.605,
+      "overheadMs": 9.605000000000018,
+      "totalMs": 448.16809999999987
+    },
+    {
+      "scenario": "plans-on",
+      "run": 2,
+      "firstWordMs": 309.65700000000015,
+      "overheadMs": 9.657000000000153,
+      "totalMs": 448.14909999999963
+    },
+    {
+      "scenario": "plans-on",
+      "run": 3,
+      "firstWordMs": 308.28920000000016,
+      "overheadMs": 8.289200000000164,
+      "totalMs": 446.6953000000003
+    },
+    {
+      "scenario": "plans-off",
+      "run": 3,
+      "firstWordMs": 307.7492000000002,
+      "overheadMs": 7.749200000000201,
+      "totalMs": 445.6275999999998
+    },
+    {
+      "scenario": "plans-off",
+      "run": 4,
+      "firstWordMs": 308.96119999999974,
+      "overheadMs": 8.961199999999735,
+      "totalMs": 447.6157000000003
+    },
+    {
+      "scenario": "plans-on",
+      "run": 4,
+      "firstWordMs": 308.71679999999924,
+      "overheadMs": 8.716799999999239,
+      "totalMs": 447.27349999999933
+    },
+    {
+      "scenario": "plans-on",
+      "run": 5,
+      "firstWordMs": 308.03050000000076,
+      "overheadMs": 8.030500000000757,
+      "totalMs": 445.9405999999999
+    },
+    {
+      "scenario": "plans-off",
+      "run": 5,
+      "firstWordMs": 309.2605000000003,
+      "overheadMs": 9.26050000000032,
+      "totalMs": 447.9246000000003
+    },
+    {
+      "scenario": "plans-off",
+      "run": 6,
+      "firstWordMs": 308.8741,
+      "overheadMs": 8.874099999999999,
+      "totalMs": 446.84699999999975
+    },
+    {
+      "scenario": "plans-on",
+      "run": 6,
+      "firstWordMs": 310.08440000000064,
+      "overheadMs": 10.084400000000642,
+      "totalMs": 449.0535
+    },
+    {
+      "scenario": "plans-on",
+      "run": 7,
+      "firstWordMs": 308.7470000000003,
+      "overheadMs": 8.747000000000298,
+      "totalMs": 446.8928999999998
+    },
+    {
+      "scenario": "plans-off",
+      "run": 7,
+      "firstWordMs": 308.00880000000143,
+      "overheadMs": 8.008800000001429,
+      "totalMs": 461.4255000000012
+    },
+    {
+      "scenario": "plans-off",
+      "run": 8,
+      "firstWordMs": 307.6957999999995,
+      "overheadMs": 7.695799999999508,
+      "totalMs": 461.8657999999996
+    },
+    {
+      "scenario": "plans-on",
+      "run": 8,
+      "firstWordMs": 307.66959999999926,
+      "overheadMs": 7.669599999999264,
+      "totalMs": 446.58669999999984
+    },
+    {
+      "scenario": "plans-on",
+      "run": 9,
+      "firstWordMs": 308.41200000000026,
+      "overheadMs": 8.412000000000262,
+      "totalMs": 461.9328999999998
+    },
+    {
+      "scenario": "plans-off",
+      "run": 9,
+      "firstWordMs": 308.58080000000155,
+      "overheadMs": 8.580800000001545,
+      "totalMs": 445.9788000000008
+    },
+    {
+      "scenario": "plans-off",
+      "run": 10,
+      "firstWordMs": 307.9255000000012,
+      "overheadMs": 7.925500000001193,
+      "totalMs": 446.2285000000011
+    },
+    {
+      "scenario": "plans-on",
+      "run": 10,
+      "firstWordMs": 310.22110000000066,
+      "overheadMs": 10.22110000000066,
+      "totalMs": 464.3673999999992
+    },
+    {
+      "scenario": "plans-on",
+      "run": 11,
+      "firstWordMs": 307.96639999999934,
+      "overheadMs": 7.966399999999339,
+      "totalMs": 446.8057000000008
+    },
+    {
+      "scenario": "plans-off",
+      "run": 11,
+      "firstWordMs": 308.20950000000084,
+      "overheadMs": 8.209500000000844,
+      "totalMs": 446.4920000000002
+    },
+    {
+      "scenario": "plans-off",
+      "run": 12,
+      "firstWordMs": 308.836299999999,
+      "overheadMs": 8.836299999999028,
+      "totalMs": 447.3125
+    },
+    {
+      "scenario": "plans-on",
+      "run": 12,
+      "firstWordMs": 308.1320999999989,
+      "overheadMs": 8.1320999999989,
+      "totalMs": 447.40269999999873
+    },
+    {
+      "scenario": "plans-on",
+      "run": 13,
+      "firstWordMs": 308.6839,
+      "overheadMs": 8.683899999999994,
+      "totalMs": 462.96640000000116
+    },
+    {
+      "scenario": "plans-off",
+      "run": 13,
+      "firstWordMs": 308.22299999999996,
+      "overheadMs": 8.222999999999956,
+      "totalMs": 446.4871999999996
+    },
+    {
+      "scenario": "plans-off",
+      "run": 14,
+      "firstWordMs": 308.8269,
+      "overheadMs": 8.826900000000023,
+      "totalMs": 448.1224999999995
+    },
+    {
+      "scenario": "plans-on",
+      "run": 14,
+      "firstWordMs": 308.77260000000024,
+      "overheadMs": 8.772600000000239,
+      "totalMs": 446.8238000000001
+    },
+    {
+      "scenario": "plans-on",
+      "run": 15,
+      "firstWordMs": 309.1285000000007,
+      "overheadMs": 9.128500000000713,
+      "totalMs": 447.78490000000056
+    },
+    {
+      "scenario": "plans-off",
+      "run": 15,
+      "firstWordMs": 310.08309999999983,
+      "overheadMs": 10.083099999999831,
+      "totalMs": 448.90350000000035
+    },
+    {
+      "scenario": "plans-off",
+      "run": 16,
+      "firstWordMs": 309.60410000000047,
+      "overheadMs": 9.604100000000471,
+      "totalMs": 449.0023000000001
+    },
+    {
+      "scenario": "plans-on",
+      "run": 16,
+      "firstWordMs": 308.0695999999989,
+      "overheadMs": 8.0695999999989,
+      "totalMs": 446.7670999999973
+    },
+    {
+      "scenario": "plans-on",
+      "run": 17,
+      "firstWordMs": 308.4431999999979,
+      "overheadMs": 8.443199999997887,
+      "totalMs": 448.1512999999977
+    },
+    {
+      "scenario": "plans-off",
+      "run": 17,
+      "firstWordMs": 310.46229999999923,
+      "overheadMs": 10.462299999999232,
+      "totalMs": 450.20040000000154
+    },
+    {
+      "scenario": "plans-off",
+      "run": 18,
+      "firstWordMs": 309.77820000000065,
+      "overheadMs": 9.778200000000652,
+      "totalMs": 448.4220000000023
+    },
+    {
+      "scenario": "plans-on",
+      "run": 18,
+      "firstWordMs": 308.60299999999916,
+      "overheadMs": 8.602999999999156,
+      "totalMs": 447.3213999999971
+    },
+    {
+      "scenario": "plans-on",
+      "run": 19,
+      "firstWordMs": 310.1287000000011,
+      "overheadMs": 10.128700000001118,
+      "totalMs": 449.8662000000004
+    },
+    {
+      "scenario": "plans-off",
+      "run": 19,
+      "firstWordMs": 310.1476999999977,
+      "overheadMs": 10.147699999997712,
+      "totalMs": 448.59089999999924
+    },
+    {
+      "scenario": "plans-off",
+      "run": 20,
+      "firstWordMs": 308.7330000000002,
+      "overheadMs": 8.733000000000175,
+      "totalMs": 447.1870999999992
+    },
+    {
+      "scenario": "plans-on",
+      "run": 20,
+      "firstWordMs": 308.72049999999945,
+      "overheadMs": 8.720499999999447,
+      "totalMs": 447.07670000000144
+    },
+    {
+      "scenario": "plans-on",
+      "run": 21,
+      "firstWordMs": 307.79379999999946,
+      "overheadMs": 7.7937999999994645,
+      "totalMs": 462.2667000000001
+    },
+    {
+      "scenario": "plans-off",
+      "run": 21,
+      "firstWordMs": 308.0449000000008,
+      "overheadMs": 8.04490000000078,
+      "totalMs": 446.8189999999995
+    },
+    {
+      "scenario": "plans-off",
+      "run": 22,
+      "firstWordMs": 307.7498000000014,
+      "overheadMs": 7.7498000000014144,
+      "totalMs": 445.9815000000017
+    },
+    {
+      "scenario": "plans-on",
+      "run": 22,
+      "firstWordMs": 308.297300000002,
+      "overheadMs": 8.297300000001997,
+      "totalMs": 446.6663000000008
+    },
+    {
+      "scenario": "plans-on",
+      "run": 23,
+      "firstWordMs": 309.4472999999998,
+      "overheadMs": 9.447299999999814,
+      "totalMs": 447.96949999999924
+    },
+    {
+      "scenario": "plans-off",
+      "run": 23,
+      "firstWordMs": 308.76750000000175,
+      "overheadMs": 8.767500000001746,
+      "totalMs": 447.78989999999976
+    },
+    {
+      "scenario": "plans-off",
+      "run": 24,
+      "firstWordMs": 308.6849000000002,
+      "overheadMs": 8.684900000000198,
+      "totalMs": 447.9981999999982
+    },
+    {
+      "scenario": "plans-on",
+      "run": 24,
+      "firstWordMs": 310.1756999999998,
+      "overheadMs": 10.175699999999779,
+      "totalMs": 464.398799999999
+    },
+    {
+      "scenario": "plans-on",
+      "run": 25,
+      "firstWordMs": 308.754399999998,
+      "overheadMs": 8.754399999997986,
+      "totalMs": 462.48709999999846
+    },
+    {
+      "scenario": "plans-off",
+      "run": 25,
+      "firstWordMs": 310.22130000000107,
+      "overheadMs": 10.221300000001065,
+      "totalMs": 448.52449999999953
+    },
+    {
+      "scenario": "plans-off",
+      "run": 26,
+      "firstWordMs": 309.6229999999996,
+      "overheadMs": 9.622999999999593,
+      "totalMs": 464.16859999999724
+    },
+    {
+      "scenario": "plans-on",
+      "run": 26,
+      "firstWordMs": 307.9772000000012,
+      "overheadMs": 7.977200000001176,
+      "totalMs": 461.78060000000187
+    },
+    {
+      "scenario": "plans-on",
+      "run": 27,
+      "firstWordMs": 309.22139999999854,
+      "overheadMs": 9.221399999998539,
+      "totalMs": 447.53419999999824
+    },
+    {
+      "scenario": "plans-off",
+      "run": 27,
+      "firstWordMs": 307.9599999999991,
+      "overheadMs": 7.959999999999127,
+      "totalMs": 445.0171999999984
+    },
+    {
+      "scenario": "plans-off",
+      "run": 28,
+      "firstWordMs": 308.45460000000094,
+      "overheadMs": 8.454600000000937,
+      "totalMs": 461.3035999999993
+    },
+    {
+      "scenario": "plans-on",
+      "run": 28,
+      "firstWordMs": 309.0501000000004,
+      "overheadMs": 9.050100000000384,
+      "totalMs": 462.60299999999916
+    },
+    {
+      "scenario": "plans-on",
+      "run": 29,
+      "firstWordMs": 307.11269999999786,
+      "overheadMs": 7.112699999997858,
+      "totalMs": 461.28369999999995
+    },
+    {
+      "scenario": "plans-off",
+      "run": 29,
+      "firstWordMs": 307.76320000000123,
+      "overheadMs": 7.763200000001234,
+      "totalMs": 446.4249000000018
+    }
+  ]
+}

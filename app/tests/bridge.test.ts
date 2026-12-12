@@ -2,6 +2,7 @@ import fs from "node:fs"
 import net from "node:net"
 import os from "node:os"
 import path from "node:path"
+import { pathToFileURL } from "node:url"
 import { afterEach, describe, expect, it } from "vitest"
 import { AgentsStore, type Exec } from "../electron/services/agents"
 import { AgentBridge, resolveMcpServer, type BridgeDeps } from "../electron/services/bridge"
@@ -9,6 +10,9 @@ import { SettingsStore } from "../electron/services/settings"
 import { BRIDGE_TOKEN_BYTES, DEFAULT_BRIDGE_PORT, mcpConfigSnippet } from "../shared/bridge"
 import { DEFAULT_PROMPT, type ChatMessage, type Meeting } from "../shared/types"
 import type { LedgerView, RequestEntry, RequestUserStatus } from "../shared/requests"
+import type { ProjectMemory } from "../shared/projects"
+import { MeetingStore } from "../electron/services/meetings"
+import { ProjectStore } from "../electron/services/projects"
 
 const dirs: string[] = []
 const bridges: AgentBridge[] = []
@@ -77,7 +81,7 @@ interface Rig {
   execCalls: { cmd: string; args: string[]; input?: string }[]
 }
 
-async function rig(opts: { start?: boolean; exec?: Exec } = {}): Promise<Rig> {
+async function rig(opts: { start?: boolean; exec?: Exec; projects?: BridgeDeps["projects"]; voice?: BridgeDeps["voice"] } = {}): Promise<Rig> {
   const dir = tmpDir()
   const port = await freePort()
   const settings = { bridgeEnabled: true, bridgePort: port }
@@ -141,6 +145,8 @@ async function rig(opts: { start?: boolean; exec?: Exec } = {}): Promise<Rig> {
     file,
     mirrorFile: path.join(dir, "userData", "bridge.json"),
     requests,
+    ...(opts.projects ? { projects: opts.projects } : {}),
+    ...(opts.voice ? { voice: opts.voice } : {}),
     exec
   }
   const bridge = new AgentBridge(deps)
@@ -879,5 +885,167 @@ describe("requests routes", () => {
     expect((done.json as { view: LedgerView }).view.open).toHaveLength(0)
     expect((await call(r, "POST", "/requests/req_seed/status", { status: "maybe" })).status).toBe(400)
     expect((await call(r, "POST", "/requests/nope/status", { status: "done" })).status).toBe(404)
+  })
+})
+
+describe("project memory routes", () => {
+  const day = (d: number) => Date.UTC(2026, 11, d, 10, 0, 0)
+
+  /** A real ProjectStore over a projects.json as the app writes it: one decision overturned by a later one. */
+  function seededProjects(): { store: ProjectStore; billingId: string } {
+    const dir = tmpDir()
+    const meetings = new MeetingStore(path.join(dir, "meetings.json"))
+    meetings.save(meeting({ id: "m1", startTime: day(1), title: "Plan" }))
+    meetings.save(meeting({ id: "m2", startTime: day(8), title: "Replan" }))
+    meetings.save(meeting({ id: "m3", startTime: day(9), title: "Kept local", localOnly: true }))
+    const billing = {
+      id: "prj_billing",
+      name: "Billing",
+      createdAt: day(1),
+      updatedAt: day(8),
+      repos: ["/code/ledger"],
+      brief: "Billing: release held for the audit; billing fix still owed.",
+      asks: [
+        { id: "ask_1", text: "Push the billing fix", status: "open", due: "Friday", firstAt: day(1), lastAt: day(8), firstMeetingId: "m1", meetingIds: ["m1", "m2"] },
+        { id: "ask_2", text: "Draft the pricing page", status: "done", firstAt: day(1), lastAt: day(1), firstMeetingId: "m1", meetingIds: ["m1"], closedAt: day(8) }
+      ],
+      decisions: [
+        { id: "dec_old", text: "We ship Tuesday", at: day(1), meetingId: "m1", status: "superseded", supersededBy: "dec_new", supersededAt: day(8), supersededMeetingId: "m2" },
+        { id: "dec_new", text: "We're not shipping Tuesday", at: day(8), meetingId: "m2", status: "live" }
+      ],
+      progress: [],
+      topics: [{ id: "top_1", label: "billing", kind: "topic", weight: 2, firstAt: day(1), lastAt: day(8), meetingIds: ["m1", "m2"] }],
+      meetings: [
+        { meetingId: "m1", at: day(1), title: "Plan", summary: "Agreed Tuesday." },
+        { meetingId: "m2", at: day(8), title: "Replan", summary: "Not Tuesday." },
+        // A ref whose meeting was switched to local-only after it was digested.
+        { meetingId: "m3", at: day(9), title: "Kept local", summary: "x" }
+      ],
+      stats: { meetings: 3, hours: 1, lastMeetingAt: day(9) }
+    }
+    const hiring = { ...billing, id: "prj_hiring", name: "Hiring", repos: [], brief: "", asks: [], decisions: [], topics: [], meetings: [], stats: { meetings: 0, hours: 0, lastMeetingAt: 0 } }
+    fs.writeFileSync(path.join(dir, "projects.json"), JSON.stringify({ version: 1, activeId: "prj_billing", updatedAt: day(9), items: [billing, hiring] }))
+    const store = new ProjectStore({ llm: {} as never, meetings, settings: {} as never, dir })
+    return { store, billingId: billing.id }
+  }
+
+  it("answers 503 when the build has no projects, and 401 without the token", async () => {
+    const r = await rig()
+    expect((await call(r, "GET", "/projects")).status).toBe(503)
+    expect((await call(r, "GET", "/projects/memory")).status).toBe(503)
+    expect((await fetch(`${r.base}/projects/memory`)).status).toBe(401)
+  })
+
+  it("lists projects with the active one flagged", async () => {
+    const { store } = seededProjects()
+    const r = await rig({ projects: store })
+    const res = await call(r, "GET", "/projects")
+    expect(res.status).toBe(200)
+    expect(res.json.activeId).toBe("prj_billing")
+    expect(res.json.projects.map((p: { name: string; active: boolean; openAsks: number }) => [p.name, p.active, p.openAsks])).toEqual([
+      ["Billing", true, 1],
+      ["Hiring", false, 0]
+    ])
+  })
+
+  it("returns the active project's memory: state, asks with status, live and superseded decisions, topics, repos, meetings", async () => {
+    const { store } = seededProjects()
+    const r = await rig({ projects: store })
+    const res = await call(r, "GET", "/projects/memory")
+    expect(res.status).toBe(200)
+    const m = res.json.memory as ProjectMemory
+    expect(Object.keys(m).sort()).toEqual(["active", "asks", "decisions", "id", "meetings", "name", "repos", "state", "stats", "topics", "totals"])
+    expect(m).toMatchObject({ id: "prj_billing", name: "Billing", active: true, state: "Billing: release held for the audit; billing fix still owed." })
+    expect(m.asks.map((a) => [a.id, a.status, a.timesAsked])).toEqual([["ask_1", "open", 2], ["ask_2", "done", 1]])
+    expect(m.decisions).toEqual([
+      { id: "dec_new", text: "We're not shipping Tuesday", at: new Date(day(8)).toISOString(), status: "live" },
+      {
+        id: "dec_old",
+        text: "We ship Tuesday",
+        at: new Date(day(1)).toISOString(),
+        status: "superseded",
+        supersededBy: "dec_new",
+        supersededByText: "We're not shipping Tuesday",
+        supersededAt: new Date(day(8)).toISOString()
+      }
+    ])
+    expect(m.topics).toEqual([{ label: "billing", weight: 2, lastAt: new Date(day(8)).toISOString() }])
+    expect(m.repos).toEqual([{ path: "/code/ledger", name: "ledger", branch: null, lastCommit: null }])
+    // The local-only meeting's line is not handed out, and no summary or transcript travels.
+    expect(m.meetings).toEqual([
+      { meetingId: "m2", title: "Replan", at: new Date(day(8)).toISOString() },
+      { meetingId: "m1", title: "Plan", at: new Date(day(1)).toISOString() }
+    ])
+    expect(res.text).not.toContain("Kept local")
+    expect(res.text).not.toContain("Nothing was said")
+    expect(res.text.toLowerCase()).not.toContain("voice")
+  })
+
+  it("names a project by id or name, bounds the meeting list and refuses bad input", async () => {
+    const { store } = seededProjects()
+    const r = await rig({ projects: store })
+    expect((await call(r, "GET", "/projects/memory?project=prj_hiring")).json.memory.name).toBe("Hiring")
+    expect((await call(r, "GET", "/projects/memory?project=billing&meetings=1")).json.memory.meetings).toHaveLength(1)
+    const missing = await call(r, "GET", "/projects/memory?project=Nope")
+    expect(missing.status).toBe(404)
+    expect(missing.json.error).toBe("Unknown project: Nope")
+    expect((await call(r, "GET", "/projects/memory?meetings=0")).status).toBe(400)
+    expect((await call(r, "GET", "/projects/memory?meetings=31")).status).toBe(400)
+    expect((await call(r, "GET", `/projects/memory?project=${"x".repeat(121)}`)).status).toBe(400)
+    expect((await call(r, "POST", "/projects/memory", {})).status).toBe(405)
+  })
+
+  it("end to end: the MCP tool reads it through the real bridge client", async () => {
+    const { store } = seededProjects()
+    const r = await rig({ projects: store })
+    // Loaded at run time: plain ESM outside the TypeScript project.
+    const mcp = path.resolve(__dirname, "..", "..", "mcp")
+    const client = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "bridge-client.mjs")).href)
+    const tools = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "tools", "projects.mjs")).href)
+    const bridge = client.createBridge({ url: r.base, token: r.token })
+    const list = await tools.projectsList.handler({}, { bridge })
+    expect(list.text).toContain("[prj_billing] Billing (active)")
+    const out = await tools.projectMemoryTool.handler({ project: "billing", meetings: 5 }, { bridge })
+    expect(out.text).toContain("Decisions in force (1):\n- [dec_new] 2026-12-08 We're not shipping Tuesday")
+    expect(out.text).toContain('- [dec_old] 2026-12-01 We ship Tuesday — superseded 2026-12-08 by "We\'re not shipping Tuesday"')
+    await expect(tools.projectMemoryTool.handler({ project: "nope" }, { bridge })).rejects.toThrow(/No project matches "nope"/)
+  })
+
+  it("answers 404 when there are no projects at all", async () => {
+    const dir = tmpDir()
+    const store = new ProjectStore({ llm: {} as never, meetings: new MeetingStore(path.join(dir, "m.json")), settings: {} as never, dir })
+    const r = await rig({ projects: store })
+    const res = await call(r, "GET", "/projects/memory")
+    expect(res.status).toBe(404)
+    expect(res.json.error).toBe("No projects yet")
+  })
+})
+
+describe("bridge: voice profile for agents", () => {
+  it("answers 503 when the build has no voice store", async () => {
+    const r = await rig()
+    expect((await call(r, "GET", "/voice")).status).toBe(503)
+  })
+
+  it("sharing off: shared false and no profile text crosses the bridge", async () => {
+    const r = await rig({ voice: { agentText: () => "" } })
+    const res = await call(r, "GET", "/voice")
+    expect(res.status).toBe(200)
+    expect(res.json).toEqual({ shared: false })
+  })
+
+  it("sharing on: the MCP tool reads the profile through the real bridge client", async () => {
+    let shared = true
+    const r = await rig({ voice: { agentText: () => (shared ? "Short sentences. Starts with 'yeah so'." : "") } })
+    expect((await call(r, "GET", "/voice")).json).toEqual({ shared: true, profile: "Short sentences. Starts with 'yeah so'." })
+    const mcp = path.resolve(__dirname, "..", "..", "mcp")
+    const client = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "bridge-client.mjs")).href)
+    const tools = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "tools", "voice.mjs")).href)
+    const bridge = client.createBridge({ url: r.base, token: r.token })
+    expect((await tools.voiceProfileTool.handler({}, { bridge })).text).toContain("yeah so")
+    shared = false
+    const off = await tools.voiceProfileTool.handler({}, { bridge })
+    expect(off.shared).toBe(false)
+    expect(off.text).not.toContain("yeah so")
   })
 })

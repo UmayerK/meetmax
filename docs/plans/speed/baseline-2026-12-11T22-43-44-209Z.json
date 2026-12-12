@@ -1,0 +1,780 @@
+{
+  "meta": {
+    "label": "baseline",
+    "commit": "6c9905893c0cbbbb21b840742a04a842c7700207",
+    "date": "2026-12-11T22:43:44.246Z",
+    "node": "v26.12.1",
+    "platform": "win32 10.0.26300",
+    "fixedDelayMs": 300,
+    "runsPerScenario": 25,
+    "provider": "fixed-delay fake, loopback, OpenAI-compatible SSE"
+  },
+  "summaries": [
+    {
+      "scenario": "cold-conn",
+      "runs": 25,
+      "firstWordMs": {
+        "p50": 308.21529999999984,
+        "p90": 309.42610000000013,
+        "min": 304.8971999999999,
+        "max": 330.80060000000003
+      },
+      "overheadMs": {
+        "p50": 8.215299999999843,
+        "p90": 9.426100000000133,
+        "min": 4.897199999999884,
+        "max": 30.80060000000003
+      }
+    },
+    {
+      "scenario": "warm-typed",
+      "runs": 25,
+      "firstWordMs": {
+        "p50": 308.255799999999,
+        "p90": 309.9933000000001,
+        "min": 306.4569999999985,
+        "max": 310.7961000000014
+      },
+      "overheadMs": {
+        "p50": 8.255799999998999,
+        "p90": 9.99330000000009,
+        "min": 6.456999999998516,
+        "max": 10.796100000001388
+      }
+    },
+    {
+      "scenario": "warm-auto",
+      "runs": 25,
+      "firstWordMs": {
+        "p50": 308.6811000000016,
+        "p90": 309.4287000000004,
+        "min": 307.499200000002,
+        "max": 310.0133999999998
+      },
+      "overheadMs": {
+        "p50": 8.681100000001607,
+        "p90": 9.42870000000039,
+        "min": 7.49920000000202,
+        "max": 10.01339999999982
+      }
+    },
+    {
+      "scenario": "long-meeting",
+      "runs": 25,
+      "firstWordMs": {
+        "p50": 308.4804000000004,
+        "p90": 309.25070000000414,
+        "min": 306.8183999999965,
+        "max": 310.02850000000035
+      },
+      "overheadMs": {
+        "p50": 8.480400000000373,
+        "p90": 9.250700000004144,
+        "min": 6.818399999996473,
+        "max": 10.02850000000035
+      }
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "cold-conn",
+      "run": 0,
+      "firstWordMs": 330.80060000000003,
+      "overheadMs": 30.80060000000003,
+      "totalMs": 484.88710000000003
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 1,
+      "firstWordMs": 304.8971999999999,
+      "overheadMs": 4.897199999999884,
+      "totalMs": 444.2337
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 2,
+      "firstWordMs": 307.55060000000003,
+      "overheadMs": 7.550600000000031,
+      "totalMs": 445.9571000000001
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 3,
+      "firstWordMs": 308.4589000000001,
+      "overheadMs": 8.458900000000085,
+      "totalMs": 447.34490000000005
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 4,
+      "firstWordMs": 309.42610000000013,
+      "overheadMs": 9.426100000000133,
+      "totalMs": 448.05369999999994
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 5,
+      "firstWordMs": 306.9350999999997,
+      "overheadMs": 6.935099999999693,
+      "totalMs": 445.81799999999976
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 6,
+      "firstWordMs": 307.94270000000006,
+      "overheadMs": 7.942700000000059,
+      "totalMs": 446.1706000000004
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 7,
+      "firstWordMs": 307.1082000000001,
+      "overheadMs": 7.108200000000124,
+      "totalMs": 445.71559999999954
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 8,
+      "firstWordMs": 309.08010000000013,
+      "overheadMs": 9.08010000000013,
+      "totalMs": 448.03880000000026
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 9,
+      "firstWordMs": 309.3712999999998,
+      "overheadMs": 9.371299999999792,
+      "totalMs": 448.8642
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 10,
+      "firstWordMs": 308.9862000000003,
+      "overheadMs": 8.98620000000028,
+      "totalMs": 463.22000000000025
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 11,
+      "firstWordMs": 308.6220999999996,
+      "overheadMs": 8.622099999999591,
+      "totalMs": 462.8849
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 12,
+      "firstWordMs": 308.84169999999995,
+      "overheadMs": 8.841699999999946,
+      "totalMs": 462.4515000000001
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 13,
+      "firstWordMs": 307.0482000000002,
+      "overheadMs": 7.048200000000179,
+      "totalMs": 444.5147999999999
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 14,
+      "firstWordMs": 308.21529999999984,
+      "overheadMs": 8.215299999999843,
+      "totalMs": 447.4400000000005
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 15,
+      "firstWordMs": 308.9296999999997,
+      "overheadMs": 8.929699999999684,
+      "totalMs": 448.1898000000001
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 16,
+      "firstWordMs": 307.5740999999998,
+      "overheadMs": 7.574099999999817,
+      "totalMs": 445.8718000000008
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 17,
+      "firstWordMs": 307.1265999999996,
+      "overheadMs": 7.126599999999598,
+      "totalMs": 459.4984000000004
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 18,
+      "firstWordMs": 308.10100000000057,
+      "overheadMs": 8.101000000000568,
+      "totalMs": 446.1288999999997
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 19,
+      "firstWordMs": 308.1363999999994,
+      "overheadMs": 8.136399999999412,
+      "totalMs": 447.2021999999997
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 20,
+      "firstWordMs": 306.6170000000002,
+      "overheadMs": 6.617000000000189,
+      "totalMs": 445.32990000000063
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 21,
+      "firstWordMs": 308.8670000000002,
+      "overheadMs": 8.86700000000019,
+      "totalMs": 463.6448999999993
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 22,
+      "firstWordMs": 307.52770000000055,
+      "overheadMs": 7.52770000000055,
+      "totalMs": 460.5015000000003
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 23,
+      "firstWordMs": 309.5005999999994,
+      "overheadMs": 9.500599999999395,
+      "totalMs": 449.0579999999991
+    },
+    {
+      "scenario": "cold-conn",
+      "run": 24,
+      "firstWordMs": 308.9928999999993,
+      "overheadMs": 8.992899999999281,
+      "totalMs": 447.03499999999985
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 0,
+      "firstWordMs": 309.5702999999994,
+      "overheadMs": 9.570299999999406,
+      "totalMs": 462.8141999999989
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 1,
+      "firstWordMs": 309.8207000000002,
+      "overheadMs": 9.820700000000215,
+      "totalMs": 448.97780000000057
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 2,
+      "firstWordMs": 308.7740999999987,
+      "overheadMs": 8.774099999998725,
+      "totalMs": 448.5532999999996
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 3,
+      "firstWordMs": 310.7961000000014,
+      "overheadMs": 10.796100000001388,
+      "totalMs": 449.5545000000002
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 4,
+      "firstWordMs": 308.34850000000006,
+      "overheadMs": 8.348500000000058,
+      "totalMs": 445.981600000001
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 5,
+      "firstWordMs": 307.71020000000135,
+      "overheadMs": 7.71020000000135,
+      "totalMs": 445.0434000000005
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 6,
+      "firstWordMs": 309.15029999999933,
+      "overheadMs": 9.150299999999334,
+      "totalMs": 447.2543000000005
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 7,
+      "firstWordMs": 309.85139999999956,
+      "overheadMs": 9.851399999999558,
+      "totalMs": 449.59130000000005
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 8,
+      "firstWordMs": 309.9933000000001,
+      "overheadMs": 9.99330000000009,
+      "totalMs": 448.7660999999989
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 9,
+      "firstWordMs": 306.7461000000003,
+      "overheadMs": 6.746100000000297,
+      "totalMs": 459.59039999999914
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 10,
+      "firstWordMs": 308.0446000000011,
+      "overheadMs": 8.044600000001083,
+      "totalMs": 446.6283000000003
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 11,
+      "firstWordMs": 306.72329999999783,
+      "overheadMs": 6.723299999997835,
+      "totalMs": 459.8737000000001
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 12,
+      "firstWordMs": 307.8048999999992,
+      "overheadMs": 7.804899999999179,
+      "totalMs": 445.5123999999996
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 13,
+      "firstWordMs": 308.667300000001,
+      "overheadMs": 8.667300000000978,
+      "totalMs": 446.749200000002
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 14,
+      "firstWordMs": 306.4569999999985,
+      "overheadMs": 6.456999999998516,
+      "totalMs": 459.6993000000002
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 15,
+      "firstWordMs": 307.79279999999926,
+      "overheadMs": 7.792799999999261,
+      "totalMs": 446.47699999999895
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 16,
+      "firstWordMs": 307.72729999999865,
+      "overheadMs": 7.72729999999865,
+      "totalMs": 445.8731000000007
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 17,
+      "firstWordMs": 308.5783999999985,
+      "overheadMs": 8.57839999999851,
+      "totalMs": 446.5766000000003
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 18,
+      "firstWordMs": 308.255799999999,
+      "overheadMs": 8.255799999998999,
+      "totalMs": 445.92129999999815
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 19,
+      "firstWordMs": 307.0368000000017,
+      "overheadMs": 7.036800000001676,
+      "totalMs": 445.53150000000096
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 20,
+      "firstWordMs": 310.1157000000021,
+      "overheadMs": 10.115700000002107,
+      "totalMs": 448.5555999999997
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 21,
+      "firstWordMs": 308.1363999999994,
+      "overheadMs": 8.136399999999412,
+      "totalMs": 446.85009999999966
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 22,
+      "firstWordMs": 309.0457999999999,
+      "overheadMs": 9.045799999999872,
+      "totalMs": 448.16349999999875
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 23,
+      "firstWordMs": 307.3253999999979,
+      "overheadMs": 7.325399999997899,
+      "totalMs": 445.41279999999824
+    },
+    {
+      "scenario": "warm-typed",
+      "run": 24,
+      "firstWordMs": 307.01620000000185,
+      "overheadMs": 7.016200000001845,
+      "totalMs": 444.96270000000004
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 0,
+      "firstWordMs": 308.4627999999975,
+      "overheadMs": 8.462799999997515,
+      "totalMs": 447.0082000000002
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 1,
+      "firstWordMs": 309.41749999999956,
+      "overheadMs": 9.417499999999563,
+      "totalMs": 461.929500000002
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 2,
+      "firstWordMs": 307.499200000002,
+      "overheadMs": 7.49920000000202,
+      "totalMs": 447.1608000000015
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 3,
+      "firstWordMs": 307.9948000000004,
+      "overheadMs": 7.994800000000396,
+      "totalMs": 446.44890000000305
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 4,
+      "firstWordMs": 308.9343999999983,
+      "overheadMs": 8.934399999998277,
+      "totalMs": 463.3253000000004
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 5,
+      "firstWordMs": 307.760199999997,
+      "overheadMs": 7.760199999996985,
+      "totalMs": 445.42229999999836
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 6,
+      "firstWordMs": 309.4287000000004,
+      "overheadMs": 9.42870000000039,
+      "totalMs": 447.2918000000027
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 7,
+      "firstWordMs": 308.09809999999925,
+      "overheadMs": 8.09809999999925,
+      "totalMs": 447.03050000000076
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 8,
+      "firstWordMs": 308.91219999999885,
+      "overheadMs": 8.912199999998847,
+      "totalMs": 447.89979999999923
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 9,
+      "firstWordMs": 308.6811000000016,
+      "overheadMs": 8.681100000001607,
+      "totalMs": 462.4256000000023
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 10,
+      "firstWordMs": 308.3011000000006,
+      "overheadMs": 8.301100000000588,
+      "totalMs": 462.5478000000003
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 11,
+      "firstWordMs": 309.67719999999827,
+      "overheadMs": 9.677199999998265,
+      "totalMs": 464.2808999999979
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 12,
+      "firstWordMs": 310.0133999999998,
+      "overheadMs": 10.01339999999982,
+      "totalMs": 448.742000000002
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 13,
+      "firstWordMs": 309.03619999999864,
+      "overheadMs": 9.036199999998644,
+      "totalMs": 447.2082999999984
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 14,
+      "firstWordMs": 307.83810000000085,
+      "overheadMs": 7.83810000000085,
+      "totalMs": 445.9284000000007
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 15,
+      "firstWordMs": 309.1718000000001,
+      "overheadMs": 9.171800000000076,
+      "totalMs": 447.9373999999989
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 16,
+      "firstWordMs": 309.3930999999975,
+      "overheadMs": 9.393099999997503,
+      "totalMs": 462.48439999999755
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 17,
+      "firstWordMs": 308.6231999999982,
+      "overheadMs": 8.623199999998178,
+      "totalMs": 447.40149999999994
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 18,
+      "firstWordMs": 308.7872000000025,
+      "overheadMs": 8.787200000002485,
+      "totalMs": 447.5678000000007
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 19,
+      "firstWordMs": 308.8639000000003,
+      "overheadMs": 8.863900000000285,
+      "totalMs": 446.95560000000114
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 20,
+      "firstWordMs": 309.0070000000014,
+      "overheadMs": 9.007000000001426,
+      "totalMs": 447.19390000000203
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 21,
+      "firstWordMs": 308.4814999999944,
+      "overheadMs": 8.481499999994412,
+      "totalMs": 446.5731999999989
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 22,
+      "firstWordMs": 307.77649999999994,
+      "overheadMs": 7.776499999999942,
+      "totalMs": 447.43369999999413
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 23,
+      "firstWordMs": 308.24579999999696,
+      "overheadMs": 8.245799999996962,
+      "totalMs": 447.03929999999673
+    },
+    {
+      "scenario": "warm-auto",
+      "run": 24,
+      "firstWordMs": 308.6137999999992,
+      "overheadMs": 8.613799999999173,
+      "totalMs": 447.67729999999574
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 0,
+      "firstWordMs": 308.4804000000004,
+      "overheadMs": 8.480400000000373,
+      "totalMs": 446.78369999999995
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 1,
+      "firstWordMs": 308.12369999999646,
+      "overheadMs": 8.123699999996461,
+      "totalMs": 461.6541999999972
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 2,
+      "firstWordMs": 308.71570000000065,
+      "overheadMs": 8.715700000000652,
+      "totalMs": 447.3151999999973
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 3,
+      "firstWordMs": 309.0066000000006,
+      "overheadMs": 9.006600000000617,
+      "totalMs": 446.60629999999946
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 4,
+      "firstWordMs": 308.2428,
+      "overheadMs": 8.242799999999988,
+      "totalMs": 460.8217000000004
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 5,
+      "firstWordMs": 308.40750000000116,
+      "overheadMs": 8.407500000001164,
+      "totalMs": 446.39620000000286
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 6,
+      "firstWordMs": 309.01459999999497,
+      "overheadMs": 9.01459999999497,
+      "totalMs": 446.81989999999496
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 7,
+      "firstWordMs": 307.2213000000047,
+      "overheadMs": 7.221300000004703,
+      "totalMs": 444.8383000000031
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 8,
+      "firstWordMs": 308.35059999999794,
+      "overheadMs": 8.35059999999794,
+      "totalMs": 446.60519999999815
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 9,
+      "firstWordMs": 308.63030000000435,
+      "overheadMs": 8.630300000004354,
+      "totalMs": 447.0266000000047
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 10,
+      "firstWordMs": 309.5781999999963,
+      "overheadMs": 9.578199999996286,
+      "totalMs": 448.4608999999982
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 11,
+      "firstWordMs": 308.34130000000005,
+      "overheadMs": 8.341300000000047,
+      "totalMs": 446.47409999999945
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 12,
+      "firstWordMs": 308.77130000000034,
+      "overheadMs": 8.771300000000338,
+      "totalMs": 446.6776000000027
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 13,
+      "firstWordMs": 307.286199999995,
+      "overheadMs": 7.286199999995006,
+      "totalMs": 445.96050000000105
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 14,
+      "firstWordMs": 306.8183999999965,
+      "overheadMs": 6.818399999996473,
+      "totalMs": 444.3323999999993
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 15,
+      "firstWordMs": 307.05949999999575,
+      "overheadMs": 7.059499999995751,
+      "totalMs": 445.1576999999961
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 16,
+      "firstWordMs": 307.0935000000027,
+      "overheadMs": 7.0935000000026776,
+      "totalMs": 445.4331999999995
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 17,
+      "firstWordMs": 308.7650999999969,
+      "overheadMs": 8.765099999996892,
+      "totalMs": 462.1067999999941
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 18,
+      "firstWordMs": 308.7603999999992,
+      "overheadMs": 8.760399999999208,
+      "totalMs": 446.80139999999665
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 19,
+      "firstWordMs": 308.9690000000046,
+      "overheadMs": 8.969000000004598,
+      "totalMs": 463.1373999999996
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 20,
+      "firstWordMs": 307.5485999999946,
+      "overheadMs": 7.548599999994622,
+      "totalMs": 446.60659999999916
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 21,
+      "firstWordMs": 308.8001000000004,
+      "overheadMs": 8.800100000000384,
+      "totalMs": 463.7207000000053
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 22,
+      "firstWordMs": 309.25070000000414,
+      "overheadMs": 9.250700000004144,
+      "totalMs": 447.8113000000012
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 23,
+      "firstWordMs": 310.02850000000035,
+      "overheadMs": 10.02850000000035,
+      "totalMs": 448.95330000000104
+    },
+    {
+      "scenario": "long-meeting",
+      "run": 24,
+      "firstWordMs": 308.35659999999916,
+      "overheadMs": 8.356599999999162,
+      "totalMs": 447.0526000000027
+    }
+  ]
+}

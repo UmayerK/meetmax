@@ -15,6 +15,7 @@ import { MeetingStore } from "./services/meetings"
 import { ReportGenerator } from "./services/reports"
 import { RequestTracker } from "./services/requests"
 import { ProjectStore } from "./services/projects"
+import { VoiceProfileStore } from "./services/voiceProfile"
 import { RecordingSession } from "./services/session"
 import { AsrModel } from "./services/asrModel"
 import { RefineModels } from "./services/refine"
@@ -25,6 +26,10 @@ import { AGENTS_FILE, BRIDGE_FILE } from "../shared/bridge"
 import { autoAnswerAllowed, type Meeting } from "../shared/types"
 import { SuggestionService } from "./services/suggestions"
 import { PlanService } from "./services/plan"
+import { BillingService, billingConfigFromEnv } from "./services/billing"
+import { UsageMeter } from "./services/usageMeter"
+import { machineHash } from "./services/machineId"
+import { isNotesTask, planBlocked, type LlmTask } from "./services/llm"
 import { OwnKeyService } from "./services/ownKey"
 import { keychainBox, sealLegacyOwnKey } from "./services/secretBox"
 import { ShortcutManager } from "./shortcuts"
@@ -62,12 +67,34 @@ function bootstrap(): void {
   })
   setLocale(settings.uiLocale())
   const box = keychainBox(safeStorage)
-  const llm = new Llm(settings, box)
+  // Plans (docs/plans/1.12.0.md): off unless this run is pointed at a test-mode billing server. Off means
+  // status "billing-off", no request of any kind, and today's own-key behaviour exactly.
+  const billingConfig = billingConfigFromEnv()
+  const hasOwnKey = () => {
+    const own = settings.get().ownKey
+    return Boolean(own?.key || own?.baseUrl)
+  }
+  const billing = new BillingService({ config: billingConfig, file: path.join(userData, "billing.json"), box, hasOwnKey, machine: machineHash })
+  // The answer-path gate: a synchronous read of the in-memory view, nothing awaited (invariant 1).
+  // A meeting that started with hours keeps its end-of-meeting notes for a while after it ends,
+  // even if the hours ran out during it: the meeting finishes, notes included (never cut it off).
+  let notesUntil = 0
+  const relay = (task: LlmTask) => {
+    if (!billingConfig) return null
+    const notesForFinishedMeeting = isNotesTask(task) && Date.now() < notesUntil
+    if (!billing.aiAllowed() && !notesForFinishedMeeting) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
+    const auth = billing.relayAuth()
+    if (!auth) throw planBlocked(billing.view().message || "Sign in under Settings → Plan to get answers.")
+    return { baseUrl: auth.baseUrl.replace(/\/v1\/?$/, ""), token: auth.token }
+  }
+  const llm = new Llm(settings, box, relay)
   const meetings = new MeetingStore(path.join(userData, "meetings.json"))
   const requests = new RequestTracker({ llm, meetings, settings, file: path.join(userData, "requests.json") })
   // Projects own long-term memory: one per thread of work, fed by a digest of each finished meeting.
   // The old global ledger still runs (its tab is gone but its history is migrated on first start).
   const projects = new ProjectStore({ llm, meetings, settings, dir: userData })
+  // How the user talks: learned on this computer, read by answers as one prepared string.
+  const voice = new VoiceProfileStore({ llm, meetings, settings, file: path.join(userData, "voice-profile.json") })
   const reports = new ReportGenerator({
     llm,
     meetings,
@@ -118,6 +145,10 @@ function bootstrap(): void {
       void requests.extractForMeeting(meeting.id)
       // And the project's memory: digest the transcript, fold it into the rolling state line.
       void projects.processMeeting(meeting.id)
+      // The style profile learns from the meeting that just ended, in the background and only
+      // when the user turned voice matching on. A meeting kept on this computer starts nothing:
+      // it must not even cause a network call.
+      if (settings.get().voiceMatch && !meeting.localOnly) void voice.refreshAfterMeeting()
     },
     // Discard keeps nothing, including the minute-by-minute copy.
     onDiscarded: () => autosave.discard()
@@ -136,7 +167,7 @@ function bootstrap(): void {
     session,
     capture: captureScreen,
     hideForCapture: () => windows.hideForCapture(),
-    canAutoAnswer: () => autoAnswerAllowed(plan.getState()),
+    canAutoAnswer: () => autoAnswerAllowed(plan.getState()) || (billingConfig !== null && !hasOwnKey() && billing.aiAllowed() && billing.relayAuth() !== null),
     // What the current project already knows, bounded and picked for what is being discussed.
     projectContext: (focus) => {
       try {
@@ -144,7 +175,9 @@ function bootstrap(): void {
       } catch {
         return ""
       }
-    }
+    },
+    // Read from memory: the profile is built after meetings, never while answering.
+    voiceBlock: () => voice.block()
   })
   const suggestions = new SuggestionService({ settings, llm, session, chat })
   // MCP clients find the bridge through ~/.meetmax/bridge.json; a copy stays in the app's own data folder.
@@ -162,7 +195,9 @@ function bootstrap(): void {
     pid: process.pid,
     file: process.env.MEETMAX_BRIDGE_FILE || path.join(os.homedir(), ".meetmax", BRIDGE_FILE),
     mirrorFile: path.join(userData, BRIDGE_FILE),
-    requests
+    requests,
+    projects,
+    voice
   })
   settings.setBridgeStatusSource(() => bridge.status())
   // Every finished meeting lands in the memory file of each agent set to auto-share, before the next one starts.
@@ -206,7 +241,32 @@ function bootstrap(): void {
     }
     if (process.platform === "darwin") app.dock?.hide()
     installSystemAudioHandler()
-    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm })
+    registerIpc({ settings, windows, session, chat, suggestions, meetings, reports, requests, voice, projects, logger, cloud, plan, ownKey, transcripts, bridge, agents, warm, billing })
+    if (billingConfig) {
+      logger.info("billing", "test mode", { origin: billingConfig.origin })
+      void billing.start()
+      // Meeting minutes, not answers: one event per recorded minute, queued on disk, sent off the answer path.
+      const meter = new UsageMeter({ billing, file: path.join(userData, "usage-queue.json") })
+      session.on("state", (s) => meter.onSessionState(s.status))
+      // Remember whether the meeting in progress had AI (hours left, or the in-meeting grace); when it
+      // ends, its notes may still go through the relay for 15 minutes.
+      let meetingHadAi = false
+      let lastStatus = "idle"
+      session.on("state", (s) => {
+        if (s.status !== "idle") meetingHadAi = meetingHadAi || billing.aiAllowed()
+        else if (lastStatus !== "idle") {
+          if (meetingHadAi) notesUntil = Date.now() + 15 * 60_000
+          meetingHadAi = false
+        }
+        lastStatus = s.status
+      })
+      meter.start()
+      app.on("will-quit", () => {
+        meter.stop()
+        void meter.flush().catch(() => {})
+      })
+      billing.on("view", (v) => logger.info("billing", `status ${v.status}`, { plan: v.plan, minutesLeft: v.minutesLeft, queued: v.queued, estimated: v.estimated }))
+    }
     instrument({ logger, settings, session, chat, windows })
     // Warm the model endpoint while the app settles, so the first question is not also the first handshake.
     chat.warmProvider()
@@ -366,7 +426,19 @@ function instrument({ logger, settings, session, chat, windows }: InstrumentDeps
   })
   session.on("utterance", (u) => logger.info("session", "utterance", { speaker: u.speaker, chars: u.text.length }))
   chat.on("message", (m) => logger.info("chat", `${m.role}/${m.kind}`, { chars: m.text.length }))
-  chat.on("busy", (busy) => logger.debug("chat", `busy ${busy}`))
+  // Time to the first visible word, measured in this process from the moment the answer turns busy.
+  // Logged after the chunk has already gone to the windows, and deferred, so it never delays it.
+  let answerStart = 0
+  chat.on("busy", (busy) => {
+    logger.debug("chat", `busy ${busy}`)
+    answerStart = busy ? performance.now() : 0
+  })
+  chat.on("chunk", () => {
+    if (!answerStart) return
+    const ms = Math.round(performance.now() - answerStart)
+    answerStart = 0
+    setImmediate(() => logger.info("chat", "first word", { ms, voice: settings.get().voiceMatch }))
+  })
   settings.onChange((s) =>
     logger.info("settings", "changed", {
       source: s.audioSource,

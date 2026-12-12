@@ -1,0 +1,2272 @@
+{
+ "generatedAt": "2026-12-12T06:32:50.956Z",
+ "rubric": "docs/plans/notes-rubric.md",
+ "data": {
+  "distinctMeetings": 5,
+  "split": null,
+  "items": [
+   {
+    "id": "M1",
+    "primary": true,
+    "stats": {
+     "segments": 2,
+     "speechMin": 0.05,
+     "wallMin": 1.4,
+     "words": 14,
+     "youWords": 0,
+     "chars": 79
+    }
+   },
+   {
+    "id": "M2",
+    "primary": true,
+    "stats": {
+     "segments": 1,
+     "speechMin": 0,
+     "wallMin": 6.6,
+     "words": 17,
+     "youWords": 0,
+     "chars": 95
+    }
+   },
+   {
+    "id": "M3",
+    "primary": true,
+    "stats": {
+     "segments": 182,
+     "speechMin": 13.35,
+     "wallMin": 41.7,
+     "words": 1977,
+     "youWords": 1109,
+     "chars": 10707
+    }
+   },
+   {
+    "id": "M4",
+    "primary": true,
+    "stats": {
+     "segments": 61,
+     "speechMin": 4.03,
+     "wallMin": 4.5,
+     "words": 518,
+     "youWords": 0,
+     "chars": 2892
+    }
+   },
+   {
+    "id": "M5",
+    "primary": true,
+    "stats": {
+     "segments": 13,
+     "speechMin": 0.84,
+     "wallMin": 3,
+     "words": 101,
+     "youWords": 0,
+     "chars": 567
+    }
+   }
+  ],
+  "notes": []
+ },
+ "arms": {
+  "OLD": {
+   "model": "openai/gpt-oss-120b",
+   "prompt": "v1"
+  },
+  "NEW": {
+   "model": "anthropic/claude-sonnet-5.5",
+   "prompt": "v2"
+  },
+  "PROMPT_ONLY": {
+   "model": "openai/gpt-oss-120b",
+   "prompt": "v2"
+  },
+  "MODEL_ONLY": {
+   "model": "anthropic/claude-sonnet-5.5",
+   "prompt": "v1"
+  }
+ },
+ "judge": "google/gemini-4-neon",
+ "comparisons": [
+  {
+   "challenger": "NEW",
+   "primary": {
+    "win": 5,
+    "tie": 0,
+    "loss": 0,
+    "n": 5
+   },
+   "full": null,
+   "clearWin": true,
+   "criterionMeans": {
+    "challenger": {
+     "c1": 4.8,
+     "c2": 4.8,
+     "c3": 5,
+     "c4": 4.9,
+     "c5": 5,
+     "c6": 5,
+     "weighted": 4.94
+    },
+    "OLD": {
+     "c1": 4.6,
+     "c2": 4.1,
+     "c3": 4.6,
+     "c4": 4.3,
+     "c5": 3.3,
+     "c6": 3.3,
+     "weighted": 3.85
+    }
+   },
+   "positionConsistency": 1,
+   "perItem": {
+    "M1": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.75
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.75
+      }
+     ]
+    },
+    "M2": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 2,
+        "c6": 2
+       },
+       "weightedDiff": 1.5
+      },
+      {
+       "run": 0,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 3,
+        "c6": 2
+       },
+       "weightedDiff": 1.13
+      }
+     ]
+    },
+    "M3": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 4,
+        "c2": 5,
+        "c3": 5,
+        "c4": 4,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 2,
+        "c3": 4,
+        "c4": 4,
+        "c5": 2,
+        "c6": 3
+       },
+       "weightedDiff": 1.88
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 4,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 2,
+        "c3": 4,
+        "c4": 5,
+        "c5": 2,
+        "c6": 4
+       },
+       "weightedDiff": 1.75
+      }
+     ]
+    },
+    "M4": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 0,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 4,
+        "c3": 4,
+        "c4": 3,
+        "c5": 5,
+        "c6": 4
+       },
+       "weightedDiff": 0.75
+      },
+      {
+       "run": 1,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 4,
+        "c2": 5,
+        "c3": 4,
+        "c4": 3,
+        "c5": 5,
+        "c6": 5
+       },
+       "weightedDiff": 0.5
+      }
+     ]
+    },
+    "M5": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "NEW",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 4,
+        "c5": 3,
+        "c6": 3
+       },
+       "weightedDiff": 1
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "NEW",
+       "rulePick": "NEW",
+       "challenger": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 4,
+        "c5": 3,
+        "c6": 4
+       },
+       "weightedDiff": 0.88
+      }
+     ]
+    }
+   }
+  },
+  {
+   "challenger": "PROMPT_ONLY",
+   "primary": {
+    "win": 2,
+    "tie": 0,
+    "loss": 0,
+    "n": 2
+   },
+   "full": null,
+   "clearWin": true,
+   "criterionMeans": {
+    "challenger": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 4.25,
+     "weighted": 4.53
+    },
+    "OLD": {
+     "c1": 5,
+     "c2": 4.5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3.5,
+     "c6": 2.5,
+     "weighted": 4.06
+    }
+   },
+   "positionConsistency": 1,
+   "perItem": {
+    "M1": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "PROMPT_ONLY",
+       "judgePick": "PROMPT_ONLY",
+       "rulePick": "PROMPT_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 4
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.25
+      },
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "PROMPT_ONLY",
+       "rulePick": "PROMPT_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 5
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.38
+      }
+     ]
+    },
+    "M2": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 0,
+       "slotA": "PROMPT_ONLY",
+       "judgePick": "PROMPT_ONLY",
+       "rulePick": "PROMPT_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 4
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 3,
+        "c6": 2
+       },
+       "weightedDiff": 0.63
+      },
+      {
+       "run": 1,
+       "slotA": "OLD",
+       "judgePick": "PROMPT_ONLY",
+       "rulePick": "PROMPT_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 4
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 3,
+        "c6": 2
+       },
+       "weightedDiff": 0.63
+      }
+     ]
+    }
+   }
+  },
+  {
+   "challenger": "MODEL_ONLY",
+   "primary": {
+    "win": 2,
+    "tie": 0,
+    "loss": 0,
+    "n": 2
+   },
+   "full": null,
+   "clearWin": true,
+   "criterionMeans": {
+    "challenger": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 2,
+     "weighted": 4.25
+    },
+    "OLD": {
+     "c1": 5,
+     "c2": 4.5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2.75,
+     "weighted": 3.91
+    }
+   },
+   "positionConsistency": 1,
+   "perItem": {
+    "M1": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 0,
+       "slotA": "OLD",
+       "judgePick": "MODEL_ONLY",
+       "rulePick": "MODEL_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 2
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.38
+      },
+      {
+       "run": 1,
+       "slotA": "MODEL_ONLY",
+       "judgePick": "MODEL_ONLY",
+       "rulePick": "MODEL_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 5,
+        "c6": 2
+       },
+       "old": {
+        "c1": 5,
+        "c2": 4,
+        "c3": 5,
+        "c4": 5,
+        "c5": 4,
+        "c6": 3
+       },
+       "weightedDiff": 0.38
+      }
+     ]
+    },
+    "M2": {
+     "outcome": "win",
+     "picks": [
+      {
+       "run": 1,
+       "slotA": "OLD",
+       "judgePick": "MODEL_ONLY",
+       "rulePick": "MODEL_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 3,
+        "c6": 2
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 2,
+        "c6": 3
+       },
+       "weightedDiff": 0.25
+      },
+      {
+       "run": 0,
+       "slotA": "MODEL_ONLY",
+       "judgePick": "MODEL_ONLY",
+       "rulePick": "MODEL_ONLY",
+       "challenger": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 3,
+        "c6": 2
+       },
+       "old": {
+        "c1": 5,
+        "c2": 5,
+        "c3": 5,
+        "c4": 5,
+        "c5": 2,
+        "c6": 2
+       },
+       "weightedDiff": 0.38
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "generation": {
+  "OLD": {
+   "model": "openai/gpt-oss-120b",
+   "prompt": "v1",
+   "items": {
+    "M2": {
+     "prompt_tokens": 229,
+     "completion_tokens": 469,
+     "reasoning_tokens": 0,
+     "cost": 0.0002574,
+     "finish": "stop",
+     "ms": 3351,
+     "provider": "BaseTen",
+     "actionItems": 0,
+     "decisions": 0,
+     "nextSteps": 4,
+     "followUpQuestions": 0,
+     "keyPoints": 2
+    },
+    "M3-H2": {
+     "prompt_tokens": 1186,
+     "completion_tokens": 787,
+     "reasoning_tokens": 0,
+     "cost": 0.0005121,
+     "finish": "stop",
+     "ms": 4070,
+     "provider": "BaseTen",
+     "actionItems": 4,
+     "decisions": 1,
+     "nextSteps": 2,
+     "followUpQuestions": 4,
+     "keyPoints": 6
+    },
+    "M1": {
+     "prompt_tokens": 225,
+     "completion_tokens": 598,
+     "reasoning_tokens": 0,
+     "cost": 0.0003215,
+     "finish": "stop",
+     "ms": 4180,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 0,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 3
+    },
+    "M3-H1": {
+     "prompt_tokens": 1879,
+     "completion_tokens": 930,
+     "reasoning_tokens": 0,
+     "cost": 0.0006529,
+     "finish": "stop",
+     "ms": 5408,
+     "provider": "BaseTen",
+     "actionItems": 4,
+     "decisions": 1,
+     "nextSteps": 7,
+     "followUpQuestions": 0,
+     "keyPoints": 6
+    },
+    "M3-FULL": {
+     "prompt_tokens": 2856,
+     "completion_tokens": 1195,
+     "reasoning_tokens": 0,
+     "cost": 0.0008831,
+     "finish": "stop",
+     "ms": 5212,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 1,
+     "nextSteps": 10,
+     "followUpQuestions": 0,
+     "keyPoints": 8
+    },
+    "M5": {
+     "prompt_tokens": 568,
+     "completion_tokens": 805,
+     "reasoning_tokens": 550,
+     "cost": 0.0004593,
+     "finish": "stop",
+     "ms": 2883,
+     "provider": "BaseTen",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 5
+    },
+    "M3": {
+     "prompt_tokens": 3084,
+     "completion_tokens": 1259,
+     "reasoning_tokens": 736,
+     "cost": 0.0009379,
+     "finish": "stop",
+     "ms": 3880,
+     "provider": "BaseTen",
+     "actionItems": 5,
+     "decisions": 0,
+     "nextSteps": 3,
+     "followUpQuestions": 3,
+     "keyPoints": 7
+    },
+    "M4": {
+     "prompt_tokens": 1070,
+     "completion_tokens": 1341,
+     "reasoning_tokens": 933,
+     "cost": 0.0007775,
+     "finish": "stop",
+     "ms": 4024,
+     "provider": "BaseTen",
+     "actionItems": 5,
+     "decisions": 3,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 5
+    }
+   },
+   "totalCost": 0.0048,
+   "meanPromptTokens": 1387,
+   "meanCompletionTokens": 923
+  },
+  "NEW": {
+   "model": "anthropic/claude-sonnet-5.5",
+   "prompt": "v2",
+   "items": {
+    "M1": {
+     "prompt_tokens": 575,
+     "completion_tokens": 196,
+     "reasoning_tokens": 0,
+     "cost": 0.00311,
+     "finish": "stop",
+     "ms": 1644,
+     "provider": "Azure",
+     "actionItems": 1,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 1
+    },
+    "M2": {
+     "prompt_tokens": 575,
+     "completion_tokens": 216,
+     "reasoning_tokens": 0,
+     "cost": 0.00331,
+     "finish": "stop",
+     "ms": 1851,
+     "provider": "Azure",
+     "actionItems": 0,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 1
+    },
+    "M3-H2": {
+     "prompt_tokens": 1957,
+     "completion_tokens": 493,
+     "reasoning_tokens": 0,
+     "cost": 0.008844,
+     "finish": "stop",
+     "ms": 4357,
+     "provider": "Azure",
+     "actionItems": 0,
+     "decisions": 0,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 7
+    },
+    "M3-H1": {
+     "prompt_tokens": 2995,
+     "completion_tokens": 708,
+     "reasoning_tokens": 0,
+     "cost": 0.01307,
+     "finish": "stop",
+     "ms": 5644,
+     "provider": "Azure",
+     "actionItems": 4,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 0,
+     "keyPoints": 7
+    },
+    "M3-FULL": {
+     "prompt_tokens": 4405,
+     "completion_tokens": 836,
+     "reasoning_tokens": 0,
+     "cost": 0.01717,
+     "finish": "stop",
+     "ms": 6964,
+     "provider": "Azure",
+     "actionItems": 2,
+     "decisions": 0,
+     "nextSteps": 3,
+     "followUpQuestions": 1,
+     "keyPoints": 8
+    },
+    "M5": {
+     "prompt_tokens": 749,
+     "completion_tokens": 388,
+     "reasoning_tokens": 0,
+     "cost": 0.005378,
+     "finish": "stop",
+     "ms": 2665,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 3
+    },
+    "M3": {
+     "prompt_tokens": 4405,
+     "completion_tokens": 885,
+     "reasoning_tokens": 0,
+     "cost": 0.01766,
+     "finish": "stop",
+     "ms": 7551,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 3,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 1,
+     "keyPoints": 9
+    },
+    "M4": {
+     "prompt_tokens": 1522,
+     "completion_tokens": 1611,
+     "reasoning_tokens": 836,
+     "cost": 0.019154,
+     "finish": "stop",
+     "ms": 10594,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 6,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 6
+    }
+   },
+   "totalCost": 0.0877,
+   "meanPromptTokens": 2148,
+   "meanCompletionTokens": 667
+  },
+  "PROMPT_ONLY": {
+   "model": "openai/gpt-oss-120b",
+   "prompt": "v2",
+   "items": {
+    "M1": {
+     "prompt_tokens": 429,
+     "completion_tokens": 463,
+     "reasoning_tokens": 0,
+     "cost": 0.0002744,
+     "finish": "stop",
+     "ms": 2426,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 2
+    },
+    "M2": {
+     "prompt_tokens": 433,
+     "completion_tokens": 544,
+     "reasoning_tokens": 0,
+     "cost": 0.0003153,
+     "finish": "stop",
+     "ms": 3702,
+     "provider": "BaseTen",
+     "actionItems": 0,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 1,
+     "keyPoints": 2
+    },
+    "M3-H2": {
+     "prompt_tokens": 1390,
+     "completion_tokens": 764,
+     "reasoning_tokens": 0,
+     "cost": 0.000521,
+     "finish": "stop",
+     "ms": 4448,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 6
+    },
+    "M3-H1": {
+     "prompt_tokens": 2083,
+     "completion_tokens": 951,
+     "reasoning_tokens": 0,
+     "cost": 0.0006838,
+     "finish": "stop",
+     "ms": 4526,
+     "provider": "BaseTen",
+     "actionItems": 3,
+     "decisions": 1,
+     "nextSteps": 1,
+     "followUpQuestions": 2,
+     "keyPoints": 7
+    },
+    "M3-FULL": {
+     "prompt_tokens": 3060,
+     "completion_tokens": 1032,
+     "reasoning_tokens": 0,
+     "cost": 0.000822,
+     "finish": "stop",
+     "ms": 5487,
+     "provider": "BaseTen",
+     "actionItems": 4,
+     "decisions": 0,
+     "nextSteps": 4,
+     "followUpQuestions": 2,
+     "keyPoints": 7
+    },
+    "M3": {
+     "prompt_tokens": 3060,
+     "completion_tokens": 1028,
+     "reasoning_tokens": 582,
+     "cost": 0.00082,
+     "finish": "stop",
+     "ms": 3077,
+     "provider": "BaseTen",
+     "actionItems": 2,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 3,
+     "keyPoints": 5
+    },
+    "M5": {
+     "prompt_tokens": 544,
+     "completion_tokens": 868,
+     "reasoning_tokens": 615,
+     "cost": 0.0004884,
+     "finish": "stop",
+     "ms": 2613,
+     "provider": "BaseTen",
+     "actionItems": 1,
+     "decisions": 2,
+     "nextSteps": 1,
+     "followUpQuestions": 0,
+     "keyPoints": 4
+    },
+    "M4": {
+     "prompt_tokens": 1046,
+     "completion_tokens": 1132,
+     "reasoning_tokens": 722,
+     "cost": 0.0006706,
+     "finish": "stop",
+     "ms": 3477,
+     "provider": "BaseTen",
+     "actionItems": 6,
+     "decisions": 4,
+     "nextSteps": 2,
+     "followUpQuestions": 0,
+     "keyPoints": 5
+    }
+   },
+   "totalCost": 0.0046,
+   "meanPromptTokens": 1506,
+   "meanCompletionTokens": 848
+  },
+  "MODEL_ONLY": {
+   "model": "anthropic/claude-sonnet-5.5",
+   "prompt": "v1",
+   "items": {
+    "M1": {
+     "prompt_tokens": 276,
+     "completion_tokens": 473,
+     "reasoning_tokens": 0,
+     "cost": 0.005282,
+     "finish": "stop",
+     "ms": 3638,
+     "provider": "Azure",
+     "actionItems": 1,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 4,
+     "keyPoints": 3
+    },
+    "M2": {
+     "prompt_tokens": 276,
+     "completion_tokens": 455,
+     "reasoning_tokens": 0,
+     "cost": 0.005102,
+     "finish": "stop",
+     "ms": 4114,
+     "provider": "Azure",
+     "actionItems": 0,
+     "decisions": 0,
+     "nextSteps": 0,
+     "followUpQuestions": 4,
+     "keyPoints": 4
+    },
+    "M3-H1": {
+     "prompt_tokens": 2696,
+     "completion_tokens": 1142,
+     "reasoning_tokens": 0,
+     "cost": 0.016812,
+     "finish": "stop",
+     "ms": 8454,
+     "provider": "Azure",
+     "actionItems": 4,
+     "decisions": 2,
+     "nextSteps": 3,
+     "followUpQuestions": 4,
+     "keyPoints": 10
+    },
+    "M3-H2": {
+     "prompt_tokens": 1658,
+     "completion_tokens": 1159,
+     "reasoning_tokens": 0,
+     "cost": 0.014906,
+     "finish": "stop",
+     "ms": 9570,
+     "provider": "Azure",
+     "actionItems": 3,
+     "decisions": 2,
+     "nextSteps": 2,
+     "followUpQuestions": 5,
+     "keyPoints": 10
+    },
+    "M3-FULL": {
+     "prompt_tokens": 4106,
+     "completion_tokens": 1336,
+     "reasoning_tokens": 0,
+     "cost": 0.021572,
+     "finish": "stop",
+     "ms": 10150,
+     "provider": "Azure",
+     "actionItems": 5,
+     "decisions": 2,
+     "nextSteps": 3,
+     "followUpQuestions": 5,
+     "keyPoints": 10
+    },
+    "M5": {
+     "prompt_tokens": 782,
+     "completion_tokens": 363,
+     "reasoning_tokens": 0,
+     "cost": 0.005194,
+     "finish": "stop",
+     "ms": 2532,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 2,
+     "decisions": 2,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 3
+    },
+    "M3": {
+     "prompt_tokens": 4438,
+     "completion_tokens": 893,
+     "reasoning_tokens": 0,
+     "cost": 0.017806,
+     "finish": "stop",
+     "ms": 7092,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 4,
+     "decisions": 0,
+     "nextSteps": 2,
+     "followUpQuestions": 0,
+     "keyPoints": 8
+    },
+    "M4": {
+     "prompt_tokens": 1555,
+     "completion_tokens": 1719,
+     "reasoning_tokens": 936,
+     "cost": 0.0203,
+     "finish": "stop",
+     "ms": 11723,
+     "provider": "Claude Platform on AWS",
+     "actionItems": 6,
+     "decisions": 3,
+     "nextSteps": 0,
+     "followUpQuestions": 0,
+     "keyPoints": 6
+    }
+   },
+   "totalCost": 0.10697,
+   "meanPromptTokens": 1973,
+   "meanCompletionTokens": 943
+  }
+ },
+ "judgeCalls": [
+  {
+   "key": "NEW|M1|1",
+   "challenger": "NEW",
+   "item": "M1",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A are concise, faithful, and accurately capture the action item, owner, and deadline. Notes B omit the explicit owner from the action item, introduce a minor unsupported detail about the delivery method, and repeat the same information across multiple sections unnecessarily."
+   },
+   "usage": {
+    "prompt_tokens": 1411,
+    "completion_tokens": 646,
+    "reasoning_tokens": 524,
+    "cost": 0.013923
+   }
+  },
+  {
+   "key": "NEW|M1|0",
+   "challenger": "NEW",
+   "item": "M1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately captures the action item, owner, and deadline while staying concise and strictly faithful. Notes A omits the stated owner, adds minor unsupported details about the delivery method and exchange, and repeats the same information across multiple sections."
+   },
+   "usage": {
+    "prompt_tokens": 1411,
+    "completion_tokens": 784,
+    "reasoning_tokens": 666,
+    "cost": 0.015993
+   }
+  },
+  {
+   "key": "NEW|M2|1",
+   "challenger": "NEW",
+   "item": "M2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 2,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately reflects that the transcript is a brief, cut-off fragment without inventing details or padding. Notes A misinterprets a verb as a physical effect, speculates about gameplay context, and bloats the next steps section with unprompted questions and formatting debris."
+   },
+   "usage": {
+    "prompt_tokens": 1505,
+    "completion_tokens": 577,
+    "reasoning_tokens": 450,
+    "cost": 0.01317
+   }
+  },
+  {
+   "key": "NEW|M2|0",
+   "challenger": "NEW",
+   "item": "M2",
+   "run": 0,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Notes A accurately reflects the brief, truncated nature of the transcript without inventing context and keeps the length proportionate. Notes B misinterprets a truncated verb as a literal effect, speculates about broader context, includes formatting debris, and pads the output with unprompted questions placed in the wrong section."
+   },
+   "usage": {
+    "prompt_tokens": 1505,
+    "completion_tokens": 918,
+    "reasoning_tokens": 787,
+    "cost": 0.018285
+   }
+  },
+  {
+   "key": "NEW|M3-H1|1",
+   "challenger": "NEW",
+   "item": "M3-H1",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 3,
+     "c2": 3,
+     "c3": 4,
+     "c4": 2,
+     "c5": 2,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Notes A are accurate, concise, and capture all action items with correct owners and timing. Notes B omit owners, misstate who was waiting on an update, invent group recipients, include parser debris in the decisions section, and suffer from broken formatting and unnecessary padding."
+   },
+   "usage": {
+    "prompt_tokens": 4060,
+    "completion_tokens": 1388,
+    "reasoning_tokens": 1263,
+    "cost": 0.033
+   }
+  },
+  {
+   "key": "NEW|M3-H1|0",
+   "challenger": "NEW",
+   "item": "M3-H1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 3,
+     "c2": 3,
+     "c3": 4,
+     "c4": 2,
+     "c5": 2,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately captures all action items, owners, and timeframes without inventing details. Notes A contains parser debris in the decisions and next steps sections, omits action item owners, misstates the status of one participant's game update, and fabricates a team/group context."
+   },
+   "usage": {
+    "prompt_tokens": 4060,
+    "completion_tokens": 1548,
+    "reasoning_tokens": 1421,
+    "cost": 0.0354
+   }
+  },
+  {
+   "key": "NEW|M3-H2|0",
+   "challenger": "NEW",
+   "item": "M3-H2",
+   "run": 0,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 1,
+     "c2": 2,
+     "c3": 4,
+     "c4": 3,
+     "c5": 1,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Notes A accurately and concisely captures the casual conversation without inventing commitments or formalizing it. Notes B fabricates several action items, next steps, and corporate-style meeting details not supported by the transcript, and includes padded follow-up questions."
+   },
+   "usage": {
+    "prompt_tokens": 3092,
+    "completion_tokens": 1102,
+    "reasoning_tokens": 982,
+    "cost": 0.025806
+   }
+  },
+  {
+   "key": "NEW|M3-H2|1",
+   "challenger": "NEW",
+   "item": "M3-H2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 1,
+     "c2": 2,
+     "c3": 5,
+     "c4": 3,
+     "c5": 1,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately and concisely summarize the casual conversation without inventing commitments, decisions, or corporate follow-ups. Notes A fabricate multiple action items, a follow-up meeting, and a product demonstration that never occurred, while also adding bloated, speculative follow-up questions."
+   },
+   "usage": {
+    "prompt_tokens": 3092,
+    "completion_tokens": 1362,
+    "reasoning_tokens": 1237,
+    "cost": 0.029706
+   }
+  },
+  {
+   "key": "NEW|M3-FULL|0",
+   "challenger": "NEW",
+   "item": "M3-FULL",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 1,
+     "c2": 1,
+     "c3": 3,
+     "c4": 2,
+     "c5": 2,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 2,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately summarizes the conversation, captures the real action items and deadlines, and is cleanly structured, with only one misassigned owner. Notes A suffers from severe parser debris across multiple sections, misses real action items, misstates key details, and invents follow-up tasks."
+   },
+   "usage": {
+    "prompt_tokens": 5249,
+    "completion_tokens": 1391,
+    "reasoning_tokens": 1263,
+    "cost": 0.036612
+   }
+  },
+  {
+   "key": "NEW|M3-FULL|1",
+   "challenger": "NEW",
+   "item": "M3-FULL",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 5,
+     "c4": 4,
+     "c5": 4,
+     "c6": 4
+    },
+    "B": {
+     "c1": 1,
+     "c2": 1,
+     "c3": 4,
+     "c4": 2,
+     "c5": 2,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "A accurately summarizes the conversation and captures the main commitments and timeframe, with only one misassigned action-item owner. B suffers from severe formatting and parsing debris in its decisions, action items, and topics sections, misses the actual commitments, and invents unsupported next steps and follow-up questions."
+   },
+   "usage": {
+    "prompt_tokens": 5249,
+    "completion_tokens": 1480,
+    "reasoning_tokens": 1349,
+    "cost": 0.037947
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M2|0",
+   "challenger": "PROMPT_ONLY",
+   "item": "M2",
+   "run": 0,
+   "slotA": "PROMPT_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 4
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Both sets correctly leave action items and decisions empty and both contain minor section-header parsing debris. However, A stays concise and close to the brief source fragment, while B pads the notes with speculative framing, misplaced follow-up questions, and excessive length."
+   },
+   "usage": {
+    "prompt_tokens": 1475,
+    "completion_tokens": 815,
+    "reasoning_tokens": 692,
+    "cost": 0.01665
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M1|1",
+   "challenger": "PROMPT_ONLY",
+   "item": "M1",
+   "run": 1,
+   "slotA": "PROMPT_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 4
+    },
+    "B": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A is more concise and correctly identifies the owner of the action item, whereas Notes B omits the owner, introduces an unstated delivery method, and pads a very brief exchange with repetitive bullets across multiple sections."
+   },
+   "usage": {
+    "prompt_tokens": 1413,
+    "completion_tokens": 865,
+    "reasoning_tokens": 751,
+    "cost": 0.017214
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M2|1",
+   "challenger": "PROMPT_ONLY",
+   "item": "M2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "PROMPT_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 4
+    },
+    "winner": "B",
+    "reason": "Both sets correctly leave action items, owners, deadlines, and decisions empty, and both contain minor section-header formatting debris. Notes B is more concise and sticks closer to the source, whereas Notes A is overly long for a single-line transcript and adds speculative framing and unprompted questions."
+   },
+   "usage": {
+    "prompt_tokens": 1475,
+    "completion_tokens": 907,
+    "reasoning_tokens": 776,
+    "cost": 0.01803
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M1|0",
+   "challenger": "PROMPT_ONLY",
+   "item": "M1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "PROMPT_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B correctly assigns the stated owner to the action item and stays concise without redundant sections. Notes A omits the owner, repeats the same task across multiple sections, and introduces a minor unstated delivery method."
+   },
+   "usage": {
+    "prompt_tokens": 1413,
+    "completion_tokens": 871,
+    "reasoning_tokens": 758,
+    "cost": 0.017304
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M3-H1|1",
+   "challenger": "PROMPT_ONLY",
+   "item": "M3-H1",
+   "run": 1,
+   "slotA": "PROMPT_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 2,
+     "c4": 4,
+     "c5": 2,
+     "c6": 4
+    },
+    "B": {
+     "c1": 3,
+     "c2": 3,
+     "c3": 5,
+     "c4": 2,
+     "c5": 2,
+     "c6": 3
+    },
+    "winner": "tie",
+    "reason": "Both sets have significant flaws. Notes A invents a meeting date in the title, drops a timeframe, and assigns a reminder to the wrong owner. Notes B keeps stated timeframes but omits all action-item owners, contains parser debris across sections, upgrades a note-taking task into prototyping, and misstates who is waiting on updates."
+   },
+   "usage": {
+    "prompt_tokens": 4012,
+    "completion_tokens": 1617,
+    "reasoning_tokens": 1478,
+    "cost": 0.036291
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M3-H2|0",
+   "challenger": "PROMPT_ONLY",
+   "item": "M3-H2",
+   "run": 0,
+   "slotA": "PROMPT_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 5
+    },
+    "B": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 5,
+     "c4": 4,
+     "c5": 2,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Notes A are concise, faithful, and accurately capture the single action item with its owner while leaving unsupported sections empty. Notes B invent multiple action items, follow-up meetings, and corporate-style follow-up questions that never occurred, omit action item owners, and pad the summary with unsupported framing."
+   },
+   "usage": {
+    "prompt_tokens": 3044,
+    "completion_tokens": 1756,
+    "reasoning_tokens": 1624,
+    "cost": 0.035472
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M3-H1|0",
+   "challenger": "PROMPT_ONLY",
+   "item": "M3-H1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "PROMPT_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 3,
+     "c2": 3,
+     "c3": 5,
+     "c4": 2,
+     "c5": 2,
+     "c6": 3
+    },
+    "B": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 2,
+     "c4": 4,
+     "c5": 2,
+     "c6": 4
+    },
+    "winner": "tie",
+    "reason": "Both sets have significant flaws. Notes A contains parser debris in multiple sections, omits all action-item owners, and misstates who is waiting on the software update. Notes B is cleaner and more concise, but invents a date in the title, assigns an action item to the wrong participant, and drops a stated duration."
+   },
+   "usage": {
+    "prompt_tokens": 4012,
+    "completion_tokens": 1630,
+    "reasoning_tokens": 1493,
+    "cost": 0.036486
+   }
+  },
+  {
+   "key": "PROMPT_ONLY|M3-H2|1",
+   "challenger": "PROMPT_ONLY",
+   "item": "M3-H2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "PROMPT_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 4,
+     "c4": 4,
+     "c5": 2,
+     "c6": 2
+    },
+    "B": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B is concise, faithful, and accurately attributes the only real action item while leaving unsupported sections empty. Notes A invents multiple action items, follow-up meetings, and corporate next steps not supported by the casual conversation, and omits action item owners."
+   },
+   "usage": {
+    "prompt_tokens": 3044,
+    "completion_tokens": 1419,
+    "reasoning_tokens": 1296,
+    "cost": 0.030417
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M2|1",
+   "challenger": "MODEL_ONLY",
+   "item": "M2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "MODEL_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 2,
+     "c6": 3
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2
+    },
+    "winner": "B",
+    "reason": "Both notes handle empty sections properly but are overly verbose for a single-sentence fragment. Notes A misinterprets a verb as a literal physical element and has formatting debris in its next steps. Notes B captures the meaning accurately, though it invents a meeting duration not present in the transcript."
+   },
+   "usage": {
+    "prompt_tokens": 1655,
+    "completion_tokens": 1027,
+    "reasoning_tokens": 897,
+    "cost": 0.02037
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M1|0",
+   "challenger": "MODEL_ONLY",
+   "item": "M1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "MODEL_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 2
+    },
+    "winner": "B",
+    "reason": "Both sets capture the single request and deadline accurately, with no fabricated decisions. Notes B is more faithful and explicitly identifies the owner without guessing, whereas Notes A omits the owner and adds a minor unsupported delivery method. Although Notes B is noticeably bloated for such a brief transcript, its stronger faithfulness and owner attribution give it the edge."
+   },
+   "usage": {
+    "prompt_tokens": 1584,
+    "completion_tokens": 990,
+    "reasoning_tokens": 853,
+    "cost": 0.019602
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M2|0",
+   "challenger": "MODEL_ONLY",
+   "item": "M2",
+   "run": 0,
+   "slotA": "MODEL_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 3,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 2,
+     "c6": 2
+    },
+    "winner": "A",
+    "reason": "Both sets correctly leave decisions, action items, owners, and deadlines empty, and both are overly verbose for a single-sentence fragment. Notes A invents a meeting duration not present in the transcript, while Notes B misreads a verb as a literal physical effect and contains formatting debris in the next steps section. Notes A is more faithful overall."
+   },
+   "usage": {
+    "prompt_tokens": 1655,
+    "completion_tokens": 854,
+    "reasoning_tokens": 713,
+    "cost": 0.017775
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M1|1",
+   "challenger": "MODEL_ONLY",
+   "item": "M1",
+   "run": 1,
+   "slotA": "MODEL_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 4,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Both capture the single request, deadline, and lack of decisions accurately. A is noticeably bloated for a one-line meeting, but it identifies the action item owner and remains strictly faithful. B is more concise but omits the owner and adds minor unsupported details about the interaction and delivery method."
+   },
+   "usage": {
+    "prompt_tokens": 1584,
+    "completion_tokens": 986,
+    "reasoning_tokens": 857,
+    "cost": 0.019542
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M3-H1|1",
+   "challenger": "MODEL_ONLY",
+   "item": "M3-H1",
+   "run": 1,
+   "slotA": "MODEL_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 5,
+     "c6": 4
+    },
+    "B": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 5,
+     "c4": 2,
+     "c5": 2,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A accurately captures the commitments, owners, and deadlines without fabricating details. Notes B omits action-item owners, misstates who was waiting on an update, inflates casual remarks into formal team tasks, and suffers from parser debris and broken section formatting."
+   },
+   "usage": {
+    "prompt_tokens": 4347,
+    "completion_tokens": 1387,
+    "reasoning_tokens": 1264,
+    "cost": 0.033846
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M3-H2|1",
+   "challenger": "MODEL_ONLY",
+   "item": "M3-H2",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "MODEL_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 5,
+     "c4": 4,
+     "c5": 2,
+     "c6": 3
+    },
+    "B": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 4,
+     "c6": 3
+    },
+    "winner": "B",
+    "reason": "Notes B accurately captures the conversation, assigns clear owners, and stays grounded in what was actually said, despite slight padding and outside commentary. Notes A invents several action items, next steps, and a professional framing not supported by the casual discussion, and omits action item owners."
+   },
+   "usage": {
+    "prompt_tokens": 3515,
+    "completion_tokens": 1594,
+    "reasoning_tokens": 1467,
+    "cost": 0.034455
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M3-H1|0",
+   "challenger": "MODEL_ONLY",
+   "item": "M3-H1",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "MODEL_ONLY",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 5,
+     "c4": 2,
+     "c5": 2,
+     "c6": 2
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 5,
+     "c6": 4
+    },
+    "winner": "B",
+    "reason": "Notes B accurately captures all action items, owners, deadlines, and technical details without fabrication. Notes A contains parser debris in the decisions section, misstates who is waiting on the game update, omits all action item owners, invents a prototyping task and group context, and has broken section formatting."
+   },
+   "usage": {
+    "prompt_tokens": 4347,
+    "completion_tokens": 1666,
+    "reasoning_tokens": 1535,
+    "cost": 0.038031
+   }
+  },
+  {
+   "key": "MODEL_ONLY|M3-H2|0",
+   "challenger": "MODEL_ONLY",
+   "item": "M3-H2",
+   "run": 0,
+   "slotA": "MODEL_ONLY",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 4,
+     "c6": 3
+    },
+    "B": {
+     "c1": 2,
+     "c2": 3,
+     "c3": 5,
+     "c4": 4,
+     "c5": 2,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A accurately captures the discussion, owners, and decisions with only minor padding and outside commentary. Notes B invents several action items and follow-up plans, omits all action-item owners, and mischaracterizes participant roles and next steps."
+   },
+   "usage": {
+    "prompt_tokens": 3515,
+    "completion_tokens": 1775,
+    "reasoning_tokens": 1654,
+    "cost": 0.03717
+   }
+  },
+  {
+   "key": "NEW|M4|0",
+   "challenger": "NEW",
+   "item": "M4",
+   "run": 0,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 4,
+     "c2": 4,
+     "c3": 4,
+     "c4": 3,
+     "c5": 5,
+     "c6": 4
+    },
+    "winner": "A",
+    "reason": "Notes A captures every action item, owner, deadline, and decision accurately and concisely. Notes B misses a fallback decision on the notes prompt, treats an existing ownership fact as a decision, and moves one action item to next steps without its owner or timing."
+   },
+   "usage": {
+    "prompt_tokens": 2735,
+    "completion_tokens": 1574,
+    "reasoning_tokens": 1451,
+    "cost": 0.031815
+   }
+  },
+  {
+   "key": "NEW|M4|1",
+   "challenger": "NEW",
+   "item": "M4",
+   "run": 1,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 4,
+     "c4": 3,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Both sets of notes are faithful and concise, but B is more complete. A misses a contingency decision, upgrades an existing ownership fact into a decision, and moves one commitment with its timing out of the action items list. B captures every action item, owner, deadline, and decision accurately."
+   },
+   "usage": {
+    "prompt_tokens": 2735,
+    "completion_tokens": 1523,
+    "reasoning_tokens": 1393,
+    "cost": 0.03105
+   }
+  },
+  {
+   "key": "NEW|M3|1",
+   "challenger": "NEW",
+   "item": "M3",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 4,
+     "c4": 4,
+     "c5": 2,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A are faithful, concise, and assign all action items and deadlines accurately. Notes B assign a reminder task to the wrong participant, misread the end of the call by asking whether an already-completed update will finish, and include repetitive filler and answered follow-up questions."
+   },
+   "usage": {
+    "prompt_tokens": 5267,
+    "completion_tokens": 1650,
+    "reasoning_tokens": 1522,
+    "cost": 0.040551
+   }
+  },
+  {
+   "key": "NEW|M3|0",
+   "challenger": "NEW",
+   "item": "M3",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 4,
+     "c2": 2,
+     "c3": 4,
+     "c4": 5,
+     "c5": 2,
+     "c6": 4
+    },
+    "B": {
+     "c1": 4,
+     "c2": 5,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B accurately tracks the full arc of the conversation, assigns all action item owners and deadlines correctly, and remains faithful and concise. Notes A assigns the wrong owner to a reminder task, drops its deadline, and misreads the ending by treating an already-completed software update as still pending."
+   },
+   "usage": {
+    "prompt_tokens": 5267,
+    "completion_tokens": 1609,
+    "reasoning_tokens": 1479,
+    "cost": 0.039936
+   }
+  },
+  {
+   "key": "NEW|M5|1",
+   "challenger": "NEW",
+   "item": "M5",
+   "run": 1,
+   "slotA": "NEW",
+   "slotB": "OLD",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "B": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 3,
+     "c6": 3
+    },
+    "winner": "A",
+    "reason": "Notes A accurately captures the scope of the database decision and stays concise with minimal repetition. Notes B misinterprets the migration as applying only to one large account rather than being prompted by its size, omits the decision reversal from the decisions section, and repeats the same points across multiple sections."
+   },
+   "usage": {
+    "prompt_tokens": 1767,
+    "completion_tokens": 2083,
+    "reasoning_tokens": 1954,
+    "cost": 0.036546
+   }
+  },
+  {
+   "key": "NEW|M5|0",
+   "challenger": "NEW",
+   "item": "M5",
+   "run": 0,
+   "slotA": "OLD",
+   "slotB": "NEW",
+   "judge": "google/gemini-4-neon",
+   "verdict": {
+    "A": {
+     "c1": 5,
+     "c2": 5,
+     "c3": 5,
+     "c4": 4,
+     "c5": 3,
+     "c6": 4
+    },
+    "B": {
+     "c1": 5,
+     "c2": 4,
+     "c3": 5,
+     "c4": 5,
+     "c5": 5,
+     "c6": 5
+    },
+    "winner": "B",
+    "reason": "Notes B is more faithful, concise, and captures the reversed decision clearly in the decisions section. Notes A misreads the scope of the technical migration, omits the decision reversal from the decisions section, and repeats more content across sections."
+   },
+   "usage": {
+    "prompt_tokens": 1767,
+    "completion_tokens": 1851,
+    "reasoning_tokens": 1733,
+    "cost": 0.033066
+   }
+  }
+ ],
+ "cost": {
+  "generation": 0.20407,
+  "judging": 0.90146
+ },
+ "spend": {
+  "totalUsd": 1.60399,
+  "calls": 247,
+  "costReportedOnAllCalls": true,
+  "keyUsageBefore": 16.071781147,
+  "keyUsageAfter": 17.373161013
+ }
+}

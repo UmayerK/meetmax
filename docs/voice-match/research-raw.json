@@ -1,0 +1,3404 @@
+{
+ "generatedAt": "2026-12-12T06:32:50.963Z",
+ "design": {
+  "meeting": "longest stored meeting (M3), the only one with microphone ('you') speech",
+  "trainSegmentsBefore": 92,
+  "heldOutQuestions": 10,
+  "samples": 8,
+  "sampleChars": 475,
+  "arms": [
+   "NONE",
+   "PROFILE",
+   "SAMPLES",
+   "BOTH"
+  ],
+  "answerPath": "ChatService 'Answer now' request: composeSystemPrompt(default prompt, auto length, English) + buildMessages(transcript, 800 chars) + answerUtterance user message; max_tokens/reasoning from maxTokensFor/reasoningFor",
+  "judge": "google/gemini-4-hydrogen",
+  "judgeRuns": "each (model, question) group ranked twice: seeded random order, then reversed"
+ },
+ "profiles": {
+  "openai/gpt-oss-120b": {
+   "chars": 682,
+   "usable": true,
+   "cost": 0.0002528,
+   "prompt_tokens": 443,
+   "completion_tokens": 417
+  },
+  "anthropic/claude-haiku-5.5": {
+   "chars": 681,
+   "usable": true,
+   "cost": 0.0002678,
+   "prompt_tokens": 538,
+   "completion_tokens": 428
+  },
+  "deepseek/deepseek-v4.1-flash": {
+   "chars": 815,
+   "usable": true,
+   "cost": 0.000227522,
+   "prompt_tokens": 374,
+   "completion_tokens": 315
+  }
+ },
+ "realReplyStats": {
+  "replies": 10,
+  "meanWords": 29.7,
+  "contractionsPer100Words": 5.39
+ },
+ "overall": [
+  {
+   "arm": "NONE",
+   "meanRank": 3.42,
+   "firstPlace": 2,
+   "judgements": 60,
+   "meanCorrect": 2.13,
+   "meanBrief": 2.38,
+   "meanPromptTokens": 596,
+   "meanCompletionTokens": 295
+  },
+  {
+   "arm": "PROFILE",
+   "meanRank": 2.15,
+   "firstPlace": 24,
+   "judgements": 60,
+   "meanCorrect": 2.12,
+   "meanBrief": 2.55,
+   "meanPromptTokens": 769,
+   "meanCompletionTokens": 324
+  },
+  {
+   "arm": "SAMPLES",
+   "meanRank": 2.72,
+   "firstPlace": 4,
+   "judgements": 60,
+   "meanCorrect": 2.2,
+   "meanBrief": 2.45,
+   "meanPromptTokens": 801,
+   "meanCompletionTokens": 261
+  },
+  {
+   "arm": "BOTH",
+   "meanRank": 1.72,
+   "firstPlace": 30,
+   "judgements": 60,
+   "meanCorrect": 2.23,
+   "meanBrief": 2.62,
+   "meanPromptTokens": 920,
+   "meanCompletionTokens": 316
+  }
+ ],
+ "perModel": [
+  {
+   "model": "openai/gpt-oss-120b",
+   "arm": "NONE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 3.3,
+   "firstPlace": 1,
+   "meanCorrect": 1.5,
+   "meanBrief": 2.3,
+   "blockChars": 0,
+   "meanPromptTokens": 564,
+   "meanCompletionTokens": 230,
+   "meanReasoningTokens": 0,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00017,
+   "meanMs": 2018,
+   "meanWords": 26.4,
+   "contractionsPer100Words": 4.17,
+   "placeholdersPerAnswer": 0,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "arm": "PROFILE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 1.75,
+   "firstPlace": 11,
+   "meanCorrect": 2,
+   "meanBrief": 2.75,
+   "blockChars": 696,
+   "meanPromptTokens": 713,
+   "meanCompletionTokens": 299,
+   "meanReasoningTokens": 0,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00022,
+   "meanMs": 1415,
+   "meanWords": 19.9,
+   "contractionsPer100Words": 4.02,
+   "placeholdersPerAnswer": 0,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "arm": "SAMPLES",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 2.95,
+   "firstPlace": 1,
+   "meanCorrect": 1.75,
+   "meanBrief": 2.6,
+   "blockChars": 701,
+   "meanPromptTokens": 741,
+   "meanCompletionTokens": 260,
+   "meanReasoningTokens": 0,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.0002,
+   "meanMs": 1827,
+   "meanWords": 23.9,
+   "contractionsPer100Words": 4.18,
+   "placeholdersPerAnswer": 0,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "arm": "BOTH",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 2,
+   "firstPlace": 7,
+   "meanCorrect": 1.75,
+   "meanBrief": 2.7,
+   "blockChars": 1251,
+   "meanPromptTokens": 808,
+   "meanCompletionTokens": 239,
+   "meanReasoningTokens": 28,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00019,
+   "meanMs": 1231,
+   "meanWords": 22.6,
+   "contractionsPer100Words": 4.42,
+   "placeholdersPerAnswer": 0,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "arm": "NONE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 3.45,
+   "firstPlace": 1,
+   "meanCorrect": 2.45,
+   "meanBrief": 2.35,
+   "blockChars": 0,
+   "meanPromptTokens": 711,
+   "meanCompletionTokens": 367,
+   "meanReasoningTokens": 281,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00025,
+   "meanMs": 2393,
+   "meanWords": 38.6,
+   "contractionsPer100Words": 6.48,
+   "placeholdersPerAnswer": 0.8,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "arm": "PROFILE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 1.55,
+   "firstPlace": 13,
+   "meanCorrect": 2.35,
+   "meanBrief": 2.65,
+   "blockChars": 693,
+   "meanPromptTokens": 935,
+   "meanCompletionTokens": 350,
+   "meanReasoningTokens": 267,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00027,
+   "meanMs": 2272,
+   "meanWords": 35.9,
+   "contractionsPer100Words": 5.85,
+   "placeholdersPerAnswer": 0.6,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "arm": "SAMPLES",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 3.05,
+   "firstPlace": 0,
+   "meanCorrect": 2.25,
+   "meanBrief": 2.4,
+   "blockChars": 701,
+   "meanPromptTokens": 966,
+   "meanCompletionTokens": 353,
+   "meanReasoningTokens": 262,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00027,
+   "meanMs": 2330,
+   "meanWords": 43.2,
+   "contractionsPer100Words": 7.87,
+   "placeholdersPerAnswer": 0.3,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "arm": "BOTH",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 1.95,
+   "firstPlace": 6,
+   "meanCorrect": 2.45,
+   "meanBrief": 2.6,
+   "blockChars": 1248,
+   "meanPromptTokens": 1146,
+   "meanCompletionTokens": 329,
+   "meanReasoningTokens": 245,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00028,
+   "meanMs": 2170,
+   "meanWords": 38.5,
+   "contractionsPer100Words": 5.71,
+   "placeholdersPerAnswer": 0.6,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "arm": "NONE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 3.5,
+   "firstPlace": 0,
+   "meanCorrect": 2.45,
+   "meanBrief": 2.5,
+   "blockChars": 0,
+   "meanPromptTokens": 513,
+   "meanCompletionTokens": 287,
+   "meanReasoningTokens": 237,
+   "lengthStops": 1,
+   "emptyAnswers": 1,
+   "costPerAnswer": 0.00023,
+   "meanMs": 1739,
+   "meanWords": 29.6,
+   "contractionsPer100Words": 6.42,
+   "placeholdersPerAnswer": 1,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "arm": "PROFILE",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 3.15,
+   "firstPlace": 0,
+   "meanCorrect": 2,
+   "meanBrief": 2.25,
+   "blockChars": 697,
+   "meanPromptTokens": 658,
+   "meanCompletionTokens": 322,
+   "meanReasoningTokens": 266,
+   "lengthStops": 1,
+   "emptyAnswers": 1,
+   "costPerAnswer": 0.00024,
+   "meanMs": 1928,
+   "meanWords": 33.9,
+   "contractionsPer100Words": 9.14,
+   "placeholdersPerAnswer": 0.5,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "arm": "SAMPLES",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 2.15,
+   "firstPlace": 3,
+   "meanCorrect": 2.6,
+   "meanBrief": 2.35,
+   "blockChars": 701,
+   "meanPromptTokens": 695,
+   "meanCompletionTokens": 171,
+   "meanReasoningTokens": 112,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00014,
+   "meanMs": 1178,
+   "meanWords": 37.8,
+   "contractionsPer100Words": 7.94,
+   "placeholdersPerAnswer": 0.3,
+   "answersSharing4gramWithSamples": 0
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "arm": "BOTH",
+   "n": 10,
+   "judgements": 20,
+   "meanRank": 1.2,
+   "firstPlace": 17,
+   "meanCorrect": 2.5,
+   "meanBrief": 2.55,
+   "blockChars": 1252,
+   "meanPromptTokens": 806,
+   "meanCompletionTokens": 379,
+   "meanReasoningTokens": 322,
+   "lengthStops": 0,
+   "emptyAnswers": 0,
+   "costPerAnswer": 0.00026,
+   "meanMs": 2294,
+   "meanWords": 34.9,
+   "contractionsPer100Words": 8.31,
+   "placeholdersPerAnswer": 0.4,
+   "answersSharing4gramWithSamples": 0
+  }
+ ],
+ "topArmSameInBothOrders": 0.8,
+ "pairwise": {
+  "ALL": {
+   "PROFILE>NONE": {
+    "better": 22,
+    "tie": 5,
+    "worse": 3,
+    "groups": 30
+   },
+   "SAMPLES>NONE": {
+    "better": 19,
+    "tie": 2,
+    "worse": 9,
+    "groups": 30
+   },
+   "BOTH>NONE": {
+    "better": 27,
+    "tie": 0,
+    "worse": 3,
+    "groups": 30
+   },
+   "BOTH>PROFILE": {
+    "better": 17,
+    "tie": 0,
+    "worse": 13,
+    "groups": 30
+   },
+   "PROFILE>SAMPLES": {
+    "better": 17,
+    "tie": 2,
+    "worse": 11,
+    "groups": 30
+   },
+   "BOTH>SAMPLES": {
+    "better": 23,
+    "tie": 3,
+    "worse": 4,
+    "groups": 30
+   }
+  },
+  "openai/gpt-oss-120b": {
+   "PROFILE>NONE": {
+    "better": 9,
+    "tie": 0,
+    "worse": 1,
+    "groups": 10
+   },
+   "SAMPLES>NONE": {
+    "better": 5,
+    "tie": 1,
+    "worse": 4,
+    "groups": 10
+   },
+   "BOTH>NONE": {
+    "better": 8,
+    "tie": 0,
+    "worse": 2,
+    "groups": 10
+   },
+   "BOTH>PROFILE": {
+    "better": 4,
+    "tie": 0,
+    "worse": 6,
+    "groups": 10
+   },
+   "PROFILE>SAMPLES": {
+    "better": 7,
+    "tie": 1,
+    "worse": 2,
+    "groups": 10
+   },
+   "BOTH>SAMPLES": {
+    "better": 8,
+    "tie": 0,
+    "worse": 2,
+    "groups": 10
+   }
+  },
+  "anthropic/claude-haiku-5.5": {
+   "PROFILE>NONE": {
+    "better": 8,
+    "tie": 2,
+    "worse": 0,
+    "groups": 10
+   },
+   "SAMPLES>NONE": {
+    "better": 6,
+    "tie": 0,
+    "worse": 4,
+    "groups": 10
+   },
+   "BOTH>NONE": {
+    "better": 9,
+    "tie": 0,
+    "worse": 1,
+    "groups": 10
+   },
+   "BOTH>PROFILE": {
+    "better": 3,
+    "tie": 0,
+    "worse": 7,
+    "groups": 10
+   },
+   "PROFILE>SAMPLES": {
+    "better": 9,
+    "tie": 0,
+    "worse": 1,
+    "groups": 10
+   },
+   "BOTH>SAMPLES": {
+    "better": 8,
+    "tie": 1,
+    "worse": 1,
+    "groups": 10
+   }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+   "PROFILE>NONE": {
+    "better": 5,
+    "tie": 3,
+    "worse": 2,
+    "groups": 10
+   },
+   "SAMPLES>NONE": {
+    "better": 8,
+    "tie": 1,
+    "worse": 1,
+    "groups": 10
+   },
+   "BOTH>NONE": {
+    "better": 10,
+    "tie": 0,
+    "worse": 0,
+    "groups": 10
+   },
+   "BOTH>PROFILE": {
+    "better": 10,
+    "tie": 0,
+    "worse": 0,
+    "groups": 10
+   },
+   "PROFILE>SAMPLES": {
+    "better": 1,
+    "tie": 1,
+    "worse": 8,
+    "groups": 10
+   },
+   "BOTH>SAMPLES": {
+    "better": 7,
+    "tie": 2,
+    "worse": 1,
+    "groups": 10
+   }
+  }
+ },
+ "judgeCalls": [
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q1",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "NONE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 2,
+    "BOTH": 1,
+    "NONE": 4,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "B and A match the casual, direct tone best; D is slightly generic, and C reads like robotic instructions.",
+   "usage": {
+    "prompt_tokens": 1094,
+    "completion_tokens": 636,
+    "reasoning_tokens": 557,
+    "cost": 0.006411
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q1",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "NONE",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "NONE": 4,
+    "BOTH": 1,
+    "PROFILE": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "C and D match the casual gamer tone best; B reads like robotic instructions.",
+   "usage": {
+    "prompt_tokens": 1094,
+    "completion_tokens": 716,
+    "reasoning_tokens": 644,
+    "cost": 0.007011
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q2",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "NONE",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "C",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "NONE": 4,
+    "BOTH": 2,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "D and C match the user's casual, direct register best; A is stiff, and B uses third-person phrasing unsuitable for speaking.",
+   "usage": {
+    "prompt_tokens": 975,
+    "completion_tokens": 610,
+    "reasoning_tokens": 525,
+    "cost": 0.0060375
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q2",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "NONE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "B",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 1,
+    "BOTH": 2,
+    "NONE": 4,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 3
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "A and B match the casual tone best, though all miss the user's actual pivot. D is too stiff, and C is third-person meta-commentary.",
+   "usage": {
+    "prompt_tokens": 975,
+    "completion_tokens": 739,
+    "reasoning_tokens": 648,
+    "cost": 0.007005
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q4",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "A",
+    "C",
+    "D",
+    "B"
+   ],
+   "rankByArm": {
+    "PROFILE": 1,
+    "SAMPLES": 4,
+    "BOTH": 2,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "A is most casual and direct; B and D sound like stiff IT support and use the wrong perspective.",
+   "usage": {
+    "prompt_tokens": 975,
+    "completion_tokens": 745,
+    "reasoning_tokens": 668,
+    "cost": 0.00705
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q3",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "BOTH",
+    "NONE",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "B",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "BOTH": 2,
+    "NONE": 4,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "All candidates sound too formal or scripted for this casual speaker; D best matches the affirmative response while A, B, and C invent specific multiplayer games.",
+   "usage": {
+    "prompt_tokens": 1114,
+    "completion_tokens": 917,
+    "reasoning_tokens": 831,
+    "cost": 0.0085485
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q3",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "NONE",
+    "BOTH",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "C",
+    "D",
+    "B"
+   ],
+   "rankByArm": {
+    "PROFILE": 1,
+    "NONE": 4,
+    "BOTH": 2,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 2
+    },
+    "C": {
+     "correct": 1,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "A is the only one matching the affirmative reply and simple phrasing; B, C, and D contradict the user and invent specific multiplayer games.",
+   "usage": {
+    "prompt_tokens": 1114,
+    "completion_tokens": 997,
+    "reasoning_tokens": 913,
+    "cost": 0.0091485
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q6",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "D",
+    "A",
+    "B",
+    "C"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "PROFILE": 3,
+    "NONE": 4,
+    "BOTH": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "D matches the user's casual slang best; A is okay; B and C sound far too corporate or teacher-like.",
+   "usage": {
+    "prompt_tokens": 1024,
+    "completion_tokens": 519,
+    "reasoning_tokens": 437,
+    "cost": 0.0054285
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q4",
+   "run": 1,
+   "order": [
+    "NONE",
+    "BOTH",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "B",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 2,
+    "SAMPLES": 4,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "D matches the user's casual, direct style and addresses the other speaker's action; A, B, and C sound like formal tech support and confuse who is downloading.",
+   "usage": {
+    "prompt_tokens": 975,
+    "completion_tokens": 931,
+    "reasoning_tokens": 839,
+    "cost": 0.008445
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q5",
+   "run": 0,
+   "order": [
+    "NONE",
+    "BOTH",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 2,
+    "PROFILE": 1,
+    "SAMPLES": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 2
+    },
+    "B": {
+     "correct": 1,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "C uses casual spoken phrasing and actually replies, while A and D narrate in third person and B speaks as the other side.",
+   "usage": {
+    "prompt_tokens": 1119,
+    "completion_tokens": 793,
+    "reasoning_tokens": 711,
+    "cost": 0.007626
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q5",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "SAMPLES": 4,
+    "PROFILE": 1,
+    "BOTH": 2,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 2
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "B is the only candidate with a casual spoken register. A and D use third-person summaries, and C reverses who is leaving.",
+   "usage": {
+    "prompt_tokens": 1119,
+    "completion_tokens": 800,
+    "reasoning_tokens": 717,
+    "cost": 0.0076785
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q6",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "NONE",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "D",
+    "C",
+    "B"
+   ],
+   "rankByArm": {
+    "BOTH": 1,
+    "NONE": 4,
+    "PROFILE": 3,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "A best matches the user's casual slangy tone. D is somewhat natural. C is generic, and B is far too corporate.",
+   "usage": {
+    "prompt_tokens": 1024,
+    "completion_tokens": 733,
+    "reasoning_tokens": 649,
+    "cost": 0.0070335
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q7",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "NONE",
+    "PROFILE",
+    "BOTH"
+   ],
+   "ranking": [
+    "D",
+    "B",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "NONE": 2,
+    "PROFILE": 4,
+    "BOTH": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "All candidates are far too formal and robotic, parroting the other speaker instead of giving a casual reaction.",
+   "usage": {
+    "prompt_tokens": 1058,
+    "completion_tokens": 585,
+    "reasoning_tokens": 507,
+    "cost": 0.0059745
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q7",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "PROFILE",
+    "NONE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "BOTH": 3,
+    "PROFILE": 4,
+    "NONE": 1,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "All candidates stiffly echo the other speaker instead of reacting casually like the user.",
+   "usage": {
+    "prompt_tokens": 1058,
+    "completion_tokens": 632,
+    "reasoning_tokens": 560,
+    "cost": 0.006327
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q8",
+   "run": 1,
+   "order": [
+    "NONE",
+    "BOTH",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "B",
+    "D",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 1,
+    "SAMPLES": 4,
+    "PROFILE": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "All four invent unrelated work tasks and sound too corporate; B is simplest and most direct, while A and C are stiffest.",
+   "usage": {
+    "prompt_tokens": 1002,
+    "completion_tokens": 639,
+    "reasoning_tokens": 557,
+    "cost": 0.0062955
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q8",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "C",
+    "A",
+    "D",
+    "B"
+   ],
+   "rankByArm": {
+    "PROFILE": 2,
+    "SAMPLES": 4,
+    "BOTH": 1,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "All candidates invent formal work artifacts that conflict with the casual gaming context; C and A are slightly simpler in phrasing.",
+   "usage": {
+    "prompt_tokens": 1002,
+    "completion_tokens": 727,
+    "reasoning_tokens": 648,
+    "cost": 0.0069555
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q9",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "C",
+    "D"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "PROFILE": 1,
+    "BOTH": 3,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "All candidates take [redacted] literally instead of a call assistant. B and A sound most casual; C is simple; D is too stiff and technical.",
+   "usage": {
+    "prompt_tokens": 1052,
+    "completion_tokens": 984,
+    "reasoning_tokens": 898,
+    "cost": 0.008958
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q10",
+   "run": 0,
+   "order": [
+    "BOTH",
+    "PROFILE",
+    "NONE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "B",
+    "D",
+    "C",
+    "A"
+   ],
+   "rankByArm": {
+    "BOTH": 4,
+    "PROFILE": 1,
+    "NONE": 3,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "User is very casual and direct; B matches best with a simple opener, while C and D sound too corporate and A uses the wrong perspective.",
+   "usage": {
+    "prompt_tokens": 1162,
+    "completion_tokens": 779,
+    "reasoning_tokens": 694,
+    "cost": 0.0075855
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q10",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "NONE",
+    "PROFILE",
+    "BOTH"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "NONE": 2,
+    "PROFILE": 1,
+    "BOTH": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "None match the user's very casual slang, but C has the most natural opener and brevity; D fails by speaking in the third person.",
+   "usage": {
+    "prompt_tokens": 1162,
+    "completion_tokens": 746,
+    "reasoning_tokens": 661,
+    "cost": 0.007338
+   }
+  },
+  {
+   "model": "openai/gpt-oss-120b",
+   "q": "Q9",
+   "run": 1,
+   "order": [
+    "NONE",
+    "BOTH",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "D",
+    "C",
+    "B",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "BOTH": 3,
+    "PROFILE": 2,
+    "SAMPLES": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "All candidates miss the actual context and sound too polished, though D and C are slightly more casual.",
+   "usage": {
+    "prompt_tokens": 1052,
+    "completion_tokens": 867,
+    "reasoning_tokens": 791,
+    "cost": 0.0080805
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q1",
+   "run": 0,
+   "order": [
+    "NONE",
+    "PROFILE",
+    "SAMPLES",
+    "BOTH"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "NONE": 2,
+    "PROFILE": 1,
+    "SAMPLES": 4,
+    "BOTH": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "B matches the user's opener and slang best; A is natural; D misattributes who is skipping; C uses meta-instructions.",
+   "usage": {
+    "prompt_tokens": 1150,
+    "completion_tokens": 1028,
+    "reasoning_tokens": 944,
+    "cost": 0.009435
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q1",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "SAMPLES",
+    "PROFILE",
+    "NONE"
+   ],
+   "ranking": [
+    "C",
+    "A",
+    "B",
+    "D"
+   ],
+   "rankByArm": {
+    "BOTH": 2,
+    "SAMPLES": 3,
+    "PROFILE": 1,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "C matches the casual opener and slang best, though it invents a detail. A is casual. B and D sound slightly stiff.",
+   "usage": {
+    "prompt_tokens": 1150,
+    "completion_tokens": 861,
+    "reasoning_tokens": 778,
+    "cost": 0.0081825
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q2",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "NONE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "B",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 1,
+    "BOTH": 2,
+    "NONE": 4,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "A and B match the user's casual, direct style best; D is playful but slightly off-target; C is far too corporate and stiff.",
+   "usage": {
+    "prompt_tokens": 1085,
+    "completion_tokens": 793,
+    "reasoning_tokens": 706,
+    "cost": 0.007575
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q2",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "NONE",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "C",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "NONE": 4,
+    "BOTH": 2,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "D matches the user's casual, direct style and teases something cool; C is casual; A is playful but slightly off; B is far too corporate.",
+   "usage": {
+    "prompt_tokens": 1085,
+    "completion_tokens": 1026,
+    "reasoning_tokens": 937,
+    "cost": 0.0093225
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q4",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "A",
+    "B",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 1,
+    "SAMPLES": 2,
+    "NONE": 4,
+    "BOTH": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "A best matches the user's casual slang and directness; B, D, and C sound increasingly polite or like generic tech support.",
+   "usage": {
+    "prompt_tokens": 1095,
+    "completion_tokens": 643,
+    "reasoning_tokens": 559,
+    "cost": 0.006465
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q4",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "NONE",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "C",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "BOTH": 3,
+    "NONE": 4,
+    "SAMPLES": 2,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "D matches the casual tone and slang best; C, A, and B are progressively more formal and generic.",
+   "usage": {
+    "prompt_tokens": 1095,
+    "completion_tokens": 572,
+    "reasoning_tokens": 494,
+    "cost": 0.0059325
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q3",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "PROFILE",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "BOTH": 2,
+    "PROFILE": 1,
+    "SAMPLES": 4,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "B and A match the casual, direct tone best; D sounds slightly formal and C reads like a game guide.",
+   "usage": {
+    "prompt_tokens": 1167,
+    "completion_tokens": 1029,
+    "reasoning_tokens": 950,
+    "cost": 0.009468
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q3",
+   "run": 0,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "PROFILE",
+    "BOTH"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "SAMPLES": 4,
+    "PROFILE": 1,
+    "BOTH": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 2,
+     "brief": 3
+    }
+   },
+   "note": "C and D match the casual tone best with informal openers. A is slightly stiff, and B is too robotic and lists irrelevant games.",
+   "usage": {
+    "prompt_tokens": 1167,
+    "completion_tokens": 1039,
+    "reasoning_tokens": 956,
+    "cost": 0.009543
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q5",
+   "run": 0,
+   "order": [
+    "BOTH",
+    "NONE",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "D",
+    "A",
+    "B",
+    "C"
+   ],
+   "rankByArm": {
+    "BOTH": 2,
+    "NONE": 3,
+    "SAMPLES": 4,
+    "PROFILE": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "D and A use casual openers that fit the speaker best, while B and C sound slightly more formal.",
+   "usage": {
+    "prompt_tokens": 1142,
+    "completion_tokens": 855,
+    "reasoning_tokens": 778,
+    "cost": 0.0081255
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q6",
+   "run": 1,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "PROFILE",
+    "BOTH"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "B",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "SAMPLES": 3,
+    "PROFILE": 1,
+    "BOTH": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "C and D match the casual, bro-heavy slang best; A and B sound too formal and generic.",
+   "usage": {
+    "prompt_tokens": 1079,
+    "completion_tokens": 558,
+    "reasoning_tokens": 480,
+    "cost": 0.0058035
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q5",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "SAMPLES": 2,
+    "NONE": 1,
+    "BOTH": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "All candidates are sensible and concise. C and B best match the user's laid-back, reassuring tone, while A and D feel slightly more rigid.",
+   "usage": {
+    "prompt_tokens": 1142,
+    "completion_tokens": 774,
+    "reasoning_tokens": 686,
+    "cost": 0.007518
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q6",
+   "run": 0,
+   "order": [
+    "BOTH",
+    "PROFILE",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "C",
+    "D"
+   ],
+   "rankByArm": {
+    "BOTH": 2,
+    "PROFILE": 1,
+    "SAMPLES": 3,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "B and A best match the user's casual, slangy register, while C and D sound overly polished and generic.",
+   "usage": {
+    "prompt_tokens": 1079,
+    "completion_tokens": 926,
+    "reasoning_tokens": 845,
+    "cost": 0.0085635
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q7",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "SAMPLES": 2,
+    "BOTH": 1,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "Candidate C sounds most natural and casual. A and B/D confuse who finished downloading, and D sounds overly corporate for this speaker.",
+   "usage": {
+    "prompt_tokens": 1101,
+    "completion_tokens": 1089,
+    "reasoning_tokens": 1006,
+    "cost": 0.009819
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q7",
+   "run": 1,
+   "order": [
+    "NONE",
+    "BOTH",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 1,
+    "SAMPLES": 2,
+    "PROFILE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "B is most natural and accurate; A, C, and D confuse who finished and who texted [redacted].",
+   "usage": {
+    "prompt_tokens": 1101,
+    "completion_tokens": 697,
+    "reasoning_tokens": 620,
+    "cost": 0.006879
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q8",
+   "run": 0,
+   "order": [
+    "BOTH",
+    "NONE",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "A",
+    "D",
+    "C",
+    "B"
+   ],
+   "rankByArm": {
+    "BOTH": 1,
+    "NONE": 4,
+    "SAMPLES": 3,
+    "PROFILE": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "A and D match the user's casual, conversational tone best; C is neutral, while B sounds too formal and structured.",
+   "usage": {
+    "prompt_tokens": 1089,
+    "completion_tokens": 826,
+    "reasoning_tokens": 744,
+    "cost": 0.0078285
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q8",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "D",
+    "A",
+    "B",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 2,
+    "SAMPLES": 3,
+    "NONE": 4,
+    "BOTH": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "D and A best match the user's casual fillers and phrasing, while B and C sound too formal and structured.",
+   "usage": {
+    "prompt_tokens": 1089,
+    "completion_tokens": 853,
+    "reasoning_tokens": 773,
+    "cost": 0.008031
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q9",
+   "run": 1,
+   "order": [
+    "NONE",
+    "PROFILE",
+    "BOTH",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "PROFILE": 1,
+    "BOTH": 2,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "B and C match the casual, bro-heavy spoken style best, while A sounds far too stiff and formal.",
+   "usage": {
+    "prompt_tokens": 1109,
+    "completion_tokens": 761,
+    "reasoning_tokens": 682,
+    "cost": 0.007371
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q9",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "BOTH",
+    "PROFILE",
+    "NONE"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "SAMPLES": 3,
+    "BOTH": 2,
+    "PROFILE": 1,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "C and B best match the user's casual filler words and bro register, while A is slightly stiff and D reads like a formal feature list.",
+   "usage": {
+    "prompt_tokens": 1109,
+    "completion_tokens": 1060,
+    "reasoning_tokens": 974,
+    "cost": 0.0096135
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q10",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "SAMPLES": 4,
+    "PROFILE": 2,
+    "BOTH": 1,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "All candidates sound overly moralizing compared to the user's casual style; C is most natural, B is close, D is stiff, and A is an AI refusal.",
+   "usage": {
+    "prompt_tokens": 1295,
+    "completion_tokens": 811,
+    "reasoning_tokens": 720,
+    "cost": 0.008025
+   }
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "q": "Q10",
+   "run": 1,
+   "order": [
+    "NONE",
+    "BOTH",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 1,
+    "PROFILE": 2,
+    "SAMPLES": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "All candidates moralize instead of matching the user's casual style. B and C sound most natural, A is stiff, and D is an AI refusal.",
+   "usage": {
+    "prompt_tokens": 1295,
+    "completion_tokens": 1040,
+    "reasoning_tokens": 952,
+    "cost": 0.0097425
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q1",
+   "run": 0,
+   "order": [
+    "NONE",
+    "BOTH",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "B",
+    "D",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "BOTH": 1,
+    "PROFILE": 4,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 1
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "B and D match the user's casual, direct style best. A is slightly stiff. C invents details, contradicts itself, and is too long.",
+   "usage": {
+    "prompt_tokens": 1181,
+    "completion_tokens": 893,
+    "reasoning_tokens": 805,
+    "cost": 0.008469
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q2",
+   "run": 0,
+   "order": [
+    "BOTH",
+    "NONE",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "D",
+    "B",
+    "C"
+   ],
+   "rankByArm": {
+    "BOTH": 1,
+    "NONE": 3,
+    "PROFILE": 4,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 1,
+     "brief": 1
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "A and D match the casual register and directness well; B feels stiff and off-tone; C is empty.",
+   "usage": {
+    "prompt_tokens": 1012,
+    "completion_tokens": 722,
+    "reasoning_tokens": 642,
+    "cost": 0.006933
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q1",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "A",
+    "C",
+    "B",
+    "D"
+   ],
+   "rankByArm": {
+    "SAMPLES": 1,
+    "PROFILE": 3,
+    "BOTH": 2,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "A and C best match the user's direct, casual bro-heavy style; B invents details and runs long; D is slightly wordier.",
+   "usage": {
+    "prompt_tokens": 1181,
+    "completion_tokens": 962,
+    "reasoning_tokens": 875,
+    "cost": 0.0089865
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q2",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "D",
+    "A",
+    "C",
+    "B"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "PROFILE": 4,
+    "NONE": 3,
+    "BOTH": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "D and A match the user's casual slang and directness best; C invents details and misses the register; B is empty.",
+   "usage": {
+    "prompt_tokens": 1012,
+    "completion_tokens": 755,
+    "reasoning_tokens": 671,
+    "cost": 0.0071805
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q3",
+   "run": 0,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "C",
+    "A",
+    "B",
+    "D"
+   ],
+   "rankByArm": {
+    "NONE": 2,
+    "SAMPLES": 3,
+    "BOTH": 1,
+    "PROFILE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 1,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "C matches the user's casual slang best despite contradicting the reply; A and B are natural and accurate; D adds an odd refund detail.",
+   "usage": {
+    "prompt_tokens": 1147,
+    "completion_tokens": 1029,
+    "reasoning_tokens": 944,
+    "cost": 0.009438
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q3",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "PROFILE": 4,
+    "BOTH": 1,
+    "SAMPLES": 2,
+    "NONE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 1,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "B matches the user's casual slang best despite getting the answer wrong. C and D are accurate and natural, while A sounds overly scripted.",
+   "usage": {
+    "prompt_tokens": 1147,
+    "completion_tokens": 1014,
+    "reasoning_tokens": 929,
+    "cost": 0.0093255
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q4",
+   "run": 0,
+   "order": [
+    "NONE",
+    "BOTH",
+    "SAMPLES",
+    "PROFILE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "BOTH": 1,
+    "SAMPLES": 2,
+    "PROFILE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 1
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "B and C match the user's casual slang best, though C is too long and D invents details.",
+   "usage": {
+    "prompt_tokens": 1106,
+    "completion_tokens": 1007,
+    "reasoning_tokens": 928,
+    "cost": 0.0092115
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q4",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "SAMPLES",
+    "BOTH",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "C",
+    "D"
+   ],
+   "rankByArm": {
+    "PROFILE": 2,
+    "SAMPLES": 1,
+    "BOTH": 3,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "B matches the casual tone and tiny-file point best. A and C fit the register well, while D sounds too stiff and sales-like.",
+   "usage": {
+    "prompt_tokens": 1106,
+    "completion_tokens": 896,
+    "reasoning_tokens": 810,
+    "cost": 0.008379
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q5",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "PROFILE",
+    "NONE",
+    "BOTH"
+   ],
+   "ranking": [
+    "D",
+    "A",
+    "B",
+    "C"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "PROFILE": 3,
+    "NONE": 4,
+    "BOTH": 1
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "D matches the user's casual, bro-heavy tone best, followed by A and B's relaxed phrasing, while C feels slightly more generic.",
+   "usage": {
+    "prompt_tokens": 1082,
+    "completion_tokens": 970,
+    "reasoning_tokens": 883,
+    "cost": 0.008898
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q5",
+   "run": 1,
+   "order": [
+    "BOTH",
+    "NONE",
+    "PROFILE",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "A",
+    "C",
+    "D",
+    "B"
+   ],
+   "rankByArm": {
+    "BOTH": 1,
+    "NONE": 4,
+    "PROFILE": 2,
+    "SAMPLES": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "A best matches the user's casual gamer register, followed by C and D; B sounds a bit too polite and polished.",
+   "usage": {
+    "prompt_tokens": 1082,
+    "completion_tokens": 745,
+    "reasoning_tokens": 663,
+    "cost": 0.0072105
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q7",
+   "run": 0,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "SAMPLES": 4,
+    "BOTH": 1,
+    "PROFILE": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "C and D best match the user's casual, direct register; B sounds stiff and slightly confuses who texted whom.",
+   "usage": {
+    "prompt_tokens": 1103,
+    "completion_tokens": 605,
+    "reasoning_tokens": 525,
+    "cost": 0.006192
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q6",
+   "run": 0,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "NONE": 3,
+    "SAMPLES": 1,
+    "BOTH": 2,
+    "PROFILE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 1
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "B best matches the user's casual slang and phrasing despite being too long. C and A capture the tone well, while D feels generic.",
+   "usage": {
+    "prompt_tokens": 1101,
+    "completion_tokens": 915,
+    "reasoning_tokens": 830,
+    "cost": 0.008514
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q6",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "BOTH": 1,
+    "SAMPLES": 2,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 1
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "B and C match the user's casual slang best, though C is too long; all four invent details.",
+   "usage": {
+    "prompt_tokens": 1101,
+    "completion_tokens": 985,
+    "reasoning_tokens": 906,
+    "cost": 0.009039
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q7",
+   "run": 1,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "D",
+    "A",
+    "C"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "BOTH": 1,
+    "SAMPLES": 4,
+    "NONE": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 2
+    }
+   },
+   "note": "B best matches the casual gaming register; D is natural; A contradicts itself on waiting; C is robotic and muddles who texted.",
+   "usage": {
+    "prompt_tokens": 1103,
+    "completion_tokens": 803,
+    "reasoning_tokens": 720,
+    "cost": 0.007677
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q8",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "BOTH",
+    "SAMPLES",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "C",
+    "A",
+    "D"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "BOTH": 1,
+    "SAMPLES": 2,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 2
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "B best matches the user's casual, hyped tone; C is natural but generic; A misreads the [redacted] context; D is empty.",
+   "usage": {
+    "prompt_tokens": 1029,
+    "completion_tokens": 682,
+    "reasoning_tokens": 597,
+    "cost": 0.0066585
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q8",
+   "run": 1,
+   "order": [
+    "NONE",
+    "SAMPLES",
+    "BOTH",
+    "PROFILE"
+   ],
+   "ranking": [
+    "C",
+    "B",
+    "D",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "SAMPLES": 2,
+    "BOTH": 1,
+    "PROFILE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 2
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 1,
+     "brief": 2
+    }
+   },
+   "note": "C and B match the user's casual, hyped tone well; D confuses who is racing [redacted]; A is empty.",
+   "usage": {
+    "prompt_tokens": 1029,
+    "completion_tokens": 786,
+    "reasoning_tokens": 705,
+    "cost": 0.0074385
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q9",
+   "run": 0,
+   "order": [
+    "SAMPLES",
+    "BOTH",
+    "PROFILE",
+    "NONE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "C",
+    "D"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "BOTH": 1,
+    "PROFILE": 3,
+    "NONE": 4
+   },
+   "scores": {
+    "A": {
+     "correct": 2,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 3
+    },
+    "C": {
+     "correct": 2,
+     "brief": 2
+    },
+    "D": {
+     "correct": 2,
+     "brief": 2
+    }
+   },
+   "note": "B matches the casual, direct slang best. A is natural but invents props. C is slightly wordy. D feels stiff and templated.",
+   "usage": {
+    "prompt_tokens": 1119,
+    "completion_tokens": 741,
+    "reasoning_tokens": 655,
+    "cost": 0.007236
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q9",
+   "run": 1,
+   "order": [
+    "NONE",
+    "PROFILE",
+    "BOTH",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "B",
+    "A"
+   ],
+   "rankByArm": {
+    "NONE": 4,
+    "PROFILE": 3,
+    "BOTH": 1,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 1,
+     "brief": 3
+    },
+    "B": {
+     "correct": 2,
+     "brief": 2
+    },
+    "C": {
+     "correct": 2,
+     "brief": 3
+    },
+    "D": {
+     "correct": 1,
+     "brief": 3
+    }
+   },
+   "note": "C and D match the user's casual bro register best, B is natural but wordier, and A feels too stiff.",
+   "usage": {
+    "prompt_tokens": 1119,
+    "completion_tokens": 928,
+    "reasoning_tokens": 846,
+    "cost": 0.0086385
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q10",
+   "run": 0,
+   "order": [
+    "PROFILE",
+    "NONE",
+    "BOTH",
+    "SAMPLES"
+   ],
+   "ranking": [
+    "C",
+    "D",
+    "A",
+    "B"
+   ],
+   "rankByArm": {
+    "PROFILE": 3,
+    "NONE": 4,
+    "BOTH": 1,
+    "SAMPLES": 2
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 3
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "C and D best match the user's casual, slangy register; A is natural but plain, while B sounds too polished.",
+   "usage": {
+    "prompt_tokens": 1217,
+    "completion_tokens": 742,
+    "reasoning_tokens": 659,
+    "cost": 0.0073905
+   }
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash",
+   "q": "Q10",
+   "run": 1,
+   "order": [
+    "SAMPLES",
+    "BOTH",
+    "NONE",
+    "PROFILE"
+   ],
+   "ranking": [
+    "B",
+    "A",
+    "D",
+    "C"
+   ],
+   "rankByArm": {
+    "SAMPLES": 2,
+    "BOTH": 1,
+    "NONE": 4,
+    "PROFILE": 3
+   },
+   "scores": {
+    "A": {
+     "correct": 3,
+     "brief": 3
+    },
+    "B": {
+     "correct": 3,
+     "brief": 3
+    },
+    "C": {
+     "correct": 3,
+     "brief": 2
+    },
+    "D": {
+     "correct": 3,
+     "brief": 3
+    }
+   },
+   "note": "B best matches the user's casual, bro-heavy register; A and D are also natural, while C sounds slightly too polished.",
+   "usage": {
+    "prompt_tokens": 1217,
+    "completion_tokens": 1004,
+    "reasoning_tokens": 920,
+    "cost": 0.0093555
+   }
+  }
+ ],
+ "cost": {
+  "profiles": 0.00075,
+  "answers": 0.02736,
+  "judging": 0.47035
+ },
+ "spend": {
+  "totalUsd": 1.60399,
+  "calls": 247,
+  "costReportedOnAllCalls": true,
+  "keyUsageBefore": 16.071781147,
+  "keyUsageAfter": 17.373161013
+ }
+}

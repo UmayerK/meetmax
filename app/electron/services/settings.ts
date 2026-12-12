@@ -180,6 +180,7 @@ export function normalize(s: Settings): Settings {
       s.ownKey && typeof s.ownKey.baseUrl === "string" && /^https?:\/\//i.test(s.ownKey.baseUrl) && typeof s.ownKey.model === "string" && s.ownKey.model
         ? { baseUrl: s.ownKey.baseUrl, model: s.ownKey.model, key: typeof s.ownKey.key === "string" ? s.ownKey.key : "" }
         : null,
+    notesModel: typeof s.notesModel === "string" ? s.notesModel.trim().slice(0, 200) : "",
     outputLanguage: LANGUAGES.some((l) => l.code === s.outputLanguage) ? s.outputLanguage : "en",
     audioLanguage: LANGUAGES.some((l) => l.code === s.audioLanguage) ? s.audioLanguage : "en",
     transcriptionEngine: s.transcriptionEngine === "cloud" ? "cloud" : "local",
@@ -187,6 +188,9 @@ export function normalize(s: Settings): Settings {
     keepMeetingsLocal: s.keepMeetingsLocal === true,
     // Absent means a fresh install or one from before the requests ledger: on, like reports.
     requestTracking: s.requestTracking !== false,
+    // Settings files from before voice matching have neither key: both stay off.
+    voiceMatch: s.voiceMatch === true,
+    voiceSendToAgents: s.voiceSendToAgents === true,
     autoLaunch: s.autoLaunch === true,
     stealth: s.stealth !== false,
     // Settings files from before the bridge have neither key: absent means on, at the default port.

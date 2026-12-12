@@ -3,6 +3,7 @@ import { getLanguage, type LanguageCode, type OwnKey } from "../../shared/types"
 import { describeOwnKeyError, PLAIN_BOX, reasoningFor, type SecretBox } from "./ownKey"
 import type { SettingsStore } from "./settings"
 import { prewarmProvider, providerFetch } from "./transport"
+import { RELAY_MODELS } from "../../shared/plans"
 import { t } from "../../shared/i18n"
 
 /** Everything that needs a model ends here when no provider is connected. */
@@ -21,6 +22,17 @@ export interface LlmResult {
 /** What a request is for: the caller picks the prompt, the user's model does the rest. */
 export type LlmTask = "answer" | "auto" | "suggest" | "vision" | "report" | "requests"
 
+/** End-of-meeting work: accuracy matters, speed does not (contract 1.12.0, invariant 6). */
+export function isNotesTask(task: LlmTask): boolean {
+  return task === "report" || task === "requests"
+}
+
+/** Where a plan's answers go when the user has no key of their own (billing on, signed in). */
+export interface RelayAuth {
+  baseUrl: string
+  token: string
+}
+
 interface Route {
   client: OpenAI
   model: string
@@ -35,10 +47,16 @@ interface Route {
  */
 export class Llm {
   private own: { signature: string; client: OpenAI } | null = null
+  private relayClient: { signature: string; client: OpenAI } | null = null
 
   constructor(
     private readonly settings: Pick<SettingsStore, "get" | "deviceId" | "appVersion">,
-    private readonly box: SecretBox = PLAIN_BOX
+    private readonly box: SecretBox = PLAIN_BOX,
+    /**
+     * A synchronous in-memory read (BillingService.relayAuth); null when billing is off or signed out.
+     * Given the task, so the gate can let a finished meeting's notes through while live answers stay blocked.
+     */
+    private readonly relay: (task: LlmTask) => RelayAuth | null = () => null
   ) {}
 
   languageInstruction(code?: LanguageCode): string {
@@ -47,8 +65,9 @@ export class Llm {
 
   /** Read per request: the provider can be set or removed at any time. */
   private route(task: LlmTask): Route {
-    const own = this.settings.get().ownKey
-    if (!own?.key && !own?.baseUrl) throw new Error(NO_PROVIDER)
+    const settings = this.settings.get()
+    const own = settings.ownKey
+    if (!own?.key && !own?.baseUrl) return this.relayRoute(task)
     const key = own.key ? this.box.decrypt(own.key) : ""
     const signature = `${own.baseUrl}
 ${key}`
@@ -58,13 +77,40 @@ ${key}`
       // background, so the first real question never waits for it.
       prewarmProvider(own.baseUrl, key)
     }
-    return { client: this.own.client, model: own.model, headers: { "X-Meetmax-Task": task }, own }
+    // Live answers stay on the model the user picked; notes may use a more accurate one on the same endpoint.
+    const model = isNotesTask(task) && settings.notesModel ? settings.notesModel : own.model
+    return { client: this.own.client, model, headers: { "X-Meetmax-Task": task }, own }
+  }
+
+  /** The plan's relay: one map lookup and a cached client, nothing awaited (invariant 1). */
+  private relayRoute(task: LlmTask): Route {
+    const relay = this.relay(task)
+    if (!relay) throw new Error(NO_PROVIDER)
+    const baseUrl = `${relay.baseUrl.replace(/\/+$/, "")}/v1`
+    const signature = `${baseUrl}\n${relay.token}`
+    if (this.relayClient?.signature !== signature) {
+      this.relayClient = { signature, client: this.openClient(baseUrl, relay.token) }
+      prewarmProvider(baseUrl, relay.token)
+    }
+    const model = isNotesTask(task) ? RELAY_MODELS.accurate : RELAY_MODELS.fast
+    return { client: this.relayClient.client, model, headers: { "X-Meetmax-Task": task }, own: null }
   }
 
   /** Open the provider connection ahead of the first question (startup, saved key, recording start). */
   prewarm(): void {
     const own = this.settings.get().ownKey
-    if (!own?.key && !own?.baseUrl) return
+    if (!own?.key && !own?.baseUrl) {
+      // Signed out, out of hours or revoked: the relay closure throws the plan's message. Warming is
+      // best effort and must never take startup or "Start listening" down with it.
+      let relay: RelayAuth | null = null
+      try {
+        relay = this.relay("answer")
+      } catch {
+        return
+      }
+      if (relay) prewarmProvider(`${relay.baseUrl.replace(/\/+$/, "")}/v1`, relay.token)
+      return
+    }
     prewarmProvider(own.baseUrl, own.key ? this.box.decrypt(own.key) : "")
   }
 
@@ -111,7 +157,7 @@ ${key}`
       }
       return { text, tokens }
     } catch (err) {
-      throw route.own ? describeOwnKeyError(err, route.own) : err
+      throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
     }
   }
 
@@ -138,9 +184,26 @@ ${key}`
       )
       return { text: res.choices[0]?.message?.content ?? "", tokens: res.usage?.total_tokens ?? 0 }
     } catch (err) {
-      throw route.own ? describeOwnKeyError(err, route.own) : err
+      if (route.own && imageUnsupported(err)) {
+        throw Object.assign(
+          new Error(t("{model} can't read images, so it can't analyze the screen. Pick a model that accepts images under Settings → Provider.", { model: route.model })),
+          { ownKey: true }
+        )
+      }
+      throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
     }
   }
+}
+
+/**
+ * A text-only model refusing a screenshot. OpenRouter answers 404 ("no endpoints that support image
+ * input") for a model that answers text fine on the same address; OpenAI-style servers answer 400
+ * naming image input. Only called for the vision request.
+ */
+export function imageUnsupported(err: unknown): boolean {
+  const status = (err as { status?: number })?.status
+  const raw = (err as { error?: { message?: string } })?.error?.message ?? (err instanceof Error ? err.message : String(err))
+  return status === 404 || (status === 400 && /image|vision|multimodal|image_url/i.test(raw))
 }
 
 /**
@@ -150,7 +213,13 @@ ${key}`
  */
 export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
   const name = model.split("/").pop() ?? model
-  if (/^(gpt-5|o[1-9])/i.test(name)) return undefined
+  // Reasoning models spend the cap on thinking before the first visible word (measured: deepseek-v4.1-flash
+  // returned empty answers at 900, docs/voice-match/RESEARCH.md), so they get no cap at all.
+  if (/^(gpt-5|o[1-9])|deepseek|qwq|-r1\b|thinking|reasoner/i.test(name)) return undefined
+  // End-of-meeting notes run once, after the call, where accuracy matters and speed does not
+  // (contract 1.12.0, invariant 6). A cap there cut gpt-oss-120b's report off after DECISIONS on a
+  // real meeting (its hidden reasoning shares the budget), losing every action item.
+  if (isNotesTask(task)) return undefined
   switch (task) {
     case "auto":
       return 180
@@ -158,20 +227,47 @@ export function maxTokensFor(task: LlmTask, model = ""): number | undefined {
       return 120
     case "vision":
       return 400
-    case "report":
-      return 1400
-    case "requests":
-      return 1200
     default:
       return 900
   }
 }
 
 /** Turn provider and network failures into something a person can act on. */
+/** Thrown by the plan gate before any request: already worded for the user, with a way out. */
+export function planBlocked(message: string): Error {
+  return Object.assign(new Error(message), { ownKey: true })
+}
+
+const OUT_OF_HOURS = t("Out of AI hours. Transcription keeps working. Upgrade in Settings or connect your own key for answers.")
+const PAYMENT_FAILED = t("Your last payment failed. Update your card in Settings to keep your plan.")
+
+/** Tag an error that came from the plan's relay, so its message speaks about Meetmax AI, not a provider. */
+function markRelay(err: unknown): unknown {
+  if (err && typeof err === "object") (err as { relay?: boolean }).relay = true
+  return err
+}
+
+const RELAY_UNREACHABLE = "Cannot reach Meetmax AI. Check your internet connection. Transcription keeps working."
+const RELAY_DOWN = "Meetmax AI is not answering right now. Try again in a moment. Transcription keeps working."
+const RELAY_SIGNED_OUT = "Your Meetmax sign-in has expired. Sign in again under Settings → Plan."
+
 export function describeRelayError(err: unknown): string {
   // Errors from the provider are already worded (see describeOwnKeyError).
   if (err instanceof Error && (err as { ownKey?: boolean }).ownKey) return err.message
   const status = (err as { status?: number })?.status
+  if ((err as { relay?: boolean })?.relay) {
+    const text = err instanceof Error ? err.message : String(err)
+    if (status === 401 || status === 403) return t(RELAY_SIGNED_OUT)
+    if (status === undefined && /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|network|Connection error|timed out/i.test(text)) return t(RELAY_UNREACHABLE)
+    if (status !== undefined && status >= 500) return t(RELAY_DOWN)
+  }
+  // The plan relay says why it refused (scripts/test-billing-server.mjs): hours or payment, never "no provider".
+  if (status === 402) {
+    const body = (err as { error?: { error?: string } | string })?.error
+    const reason = typeof body === "string" ? body : body?.error
+    if (reason === "exhausted") return OUT_OF_HOURS
+    if (reason === "payment-failed") return PAYMENT_FAILED
+  }
   const message = err instanceof Error ? err.message : String(err)
   if (message === NO_PROVIDER) return NO_PROVIDER
   if (status === 401 || status === 402 || (status !== undefined && status >= 500)) return NO_PROVIDER
