@@ -108,6 +108,11 @@ export interface Project {
   repos: string[]
   /** Rolling model-facing state of play. */
   brief: string
+  /**
+   * What the user pastes for the FAST model only: facts to remember and the personality to answer in.
+   * Live answers read it; the slow analysis (digests, notes, state line) never does. Empty = none.
+   */
+  fastPrompt?: string
   asks: ProjectAsk[]
   decisions: ProjectDecision[]
   progress: ProjectProgress[]
@@ -952,4 +957,43 @@ export function normalizeProject(raw: unknown): Project | null {
   base.updatedAt = num(p.updatedAt, base.createdAt)
   prune(base)
   return base
+}
+
+
+/** Longest fast prompt kept per project, in characters (~1.5k tokens): it rides on every live answer. */
+export const FAST_PROMPT_MAX = 6000
+
+/** Line and dot colours, one per project, stable for the life of the project. */
+export const PROJECT_COLORS = ["#7aa2ff", "#34d399", "#f472b6", "#fbbf24", "#a78bfa", "#fb923c", "#22d3ee", "#f87171"] as const
+
+/** The colour of a project: a hash of its id, so it never changes when other projects come or go. */
+export function projectColor(id: string): string {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return PROJECT_COLORS[h % PROJECT_COLORS.length]
+}
+
+/** One call (meeting) as a dot on its project's line. */
+export interface ProjectCall {
+  meetingId: string
+  title: string
+  startTime: number
+  /** Milliseconds. */
+  duration: number
+  /** One line from the digest; empty until the meeting was digested. */
+  summary: string
+  /** A recording of the call exists on this computer. */
+  hasAudio: boolean
+  /** Asks the call raised (open or finished). */
+  asks: ProjectAsk[]
+  decisions: string[]
+}
+
+/** A project with its calls, oldest first: the data for the line-and-dots view. */
+export interface ProjectTimeline {
+  id: string
+  name: string
+  color: string
+  openAsks: number
+  calls: ProjectCall[]
 }

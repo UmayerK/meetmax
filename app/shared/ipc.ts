@@ -6,7 +6,7 @@ import type { LedgerView, RequestUserStatus } from "./requests"
 import type { VoiceManualInput, VoiceView } from "./voice"
 import type { CloudState } from "./cloud"
 import type { PlanId, PlanView } from "./plans"
-import type { ProjectSummary, ProjectView } from "./projects"
+import type { ProjectSummary, ProjectTimeline, ProjectView } from "./projects"
 import type {
   ChatChunk,
   ChatMessage,
@@ -67,6 +67,14 @@ export interface InvokeMap {
   "projects:assign-meeting": (meetingId: string, projectId: string | null) => boolean
   /** Rebuild the rolling state line from stored digests. */
   "projects:rebuild": (id: string) => string | null
+  /** Every project with its calls as dots on a line (oldest first); meetings filed under no project come under id "none". */
+  "projects:timeline": () => ProjectTimeline[]
+  /** The prompt only the fast (live answer) model reads for this project: facts to remember, personality. */
+  "projects:set-fast-prompt": (id: string, text: string) => boolean
+  /** A URL the renderer can play (meetmax-audio://<meetingId>) or null when no recording exists. */
+  "meetings:audio": (meetingId: string) => string | null
+  /** Open the folder holding the recording, with the file selected. */
+  "meetings:reveal-audio": (meetingId: string) => boolean
 
   "windows:state": () => WindowsState
   "windows:show": (kind: WindowKind) => void

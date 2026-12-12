@@ -228,6 +228,8 @@ export interface Settings {
    * where accuracy matters and speed does not. Empty means the answer model does everything (today's behaviour).
    */
   notesModel: string
+  /** Keep a recording of each meeting (both sides, one WAV on this computer) so a call can be replayed from its project. Off by default: nothing is recorded unless the user turns it on. */
+  keepAudio: boolean
   /** The local agent bridge (127.0.0.1 only) that Meetmax's MCP server talks to. Never synced. */
   bridgeEnabled: boolean
   bridgePort: number
@@ -350,6 +352,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cloud: null,
   ownKey: null,
   notesModel: "",
+  keepAudio: false,
   bridgeEnabled: true,
   bridgePort: DEFAULT_BRIDGE_PORT,
   onboardingDone: false
@@ -504,6 +507,8 @@ export interface Meeting {
   localOnly?: boolean
   /** The project this meeting belongs to, chosen before the call. Undefined means "the active one". */
   projectId?: string
+  /** File name of the recording inside the recordings folder; set only when keepAudio was on. */
+  audioFile?: string
   createdAt: number
   updatedAt: number
 }
