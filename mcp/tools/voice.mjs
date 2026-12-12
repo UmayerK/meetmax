@@ -5,7 +5,7 @@
 const statusOf = (err) => err?.status ?? err?.statusCode
 
 export const NOT_SHARED =
-  "The user has not shared their voice profile with agents. It can be turned on in Meetmax: Settings > Voice > Let agents read the profile."
+  "The user's voice profile is not available to agents. In Meetmax, Settings > Voice, both \"Match my voice\" and \"Let agents read the profile\" must be on."
 
 export const voiceProfileTool = {
   name: "meetmax_voice_profile",

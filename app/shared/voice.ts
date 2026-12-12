@@ -68,7 +68,7 @@ export const MIN_SAMPLE_WORDS = 3
  * the user once said instead of answering the new question.
  */
 export const VOICE_BLOCK_HEADER =
-  "How the user speaks, from their own words in past meetings. When you answer as them, match this style — word choice, sentence length, formality, openers and closers — not the content. Never mention it:"
+  "How the user speaks (learned from their meetings or written by them). When you answer as them, match this style — word choice, sentence length, formality, openers and closers — not the content. Never mention it:"
 
 /** STT writes fillers as words; at the edges of a line they only blur the style. */
 const LEADING_FILLERS = /^(?:(?:um+|uh+|you know)\b[\s,;:.!?…-]*)+/i
