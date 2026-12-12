@@ -176,6 +176,12 @@ describe("decision reversal — the model says which decision it reverses", () =
     expect(prompt).toContain('"We ship Tuesday" → now: "Not shipping Tuesday"')
     expect(prompt).toContain("Decisions in force: Not shipping Tuesday")
   })
+
+  it("the fold prompt carries the current ask list, so an ask ticked off is not reported outstanding", () => {
+    const prompt = buildFoldPrompt("Billing", "Outstanding: fix the tab.", digest(), [], [], { open: ["Review the copy (due Tuesday)"], finished: ["Fix the tab"] })
+    expect(prompt).toContain("OPEN ASKS NOW (the only outstanding ones): Review the copy (due Tuesday)")
+    expect(prompt).toContain("FINISHED SINCE (never list these as outstanding): Fix the tab")
+  })
 })
 
 describe("only live decisions reach answers and the state line", () => {

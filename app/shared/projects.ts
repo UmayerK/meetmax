@@ -830,12 +830,19 @@ export function buildFoldPrompt(
   previousBrief: string,
   digest: MeetingDigest,
   reversed: { old: string; now: string }[] = [],
-  inForce: string[] = []
+  inForce: string[] = [],
+  asks: { open: string[]; finished: string[] } | null = null
 ): string {
   const overturned = reversed.length > 0
     ? `\nNO LONGER TRUE (overturned in this meeting; remove them from the note):\n${reversed.map((r) => `- "${r.old}" → now: "${r.now}"`).join("\n")}\n`
     : ""
   const standing = inForce.length > 0 ? `\nDecisions in force: ${inForce.join("; ")}\n` : ""
+  // The project's own ask list is the truth: an ask the user ticked off after the meeting is done,
+  // even though the meeting (and the old note) still list it.
+  const askState = asks
+    ? `\nOPEN ASKS NOW (the only outstanding ones): ${asks.open.join("; ") || "(none)"}\n` +
+      (asks.finished.length > 0 ? `FINISHED SINCE (never list these as outstanding): ${asks.finished.join("; ")}\n` : "")
+    : ""
   return `You maintain a short state-of-play note for the "${projectName}" project, so the assistant knows where things stand before the next meeting.
 
 CURRENT NOTE:
@@ -848,7 +855,7 @@ ${digest.summary}
 Asks: ${digest.asks.map((a) => a.text).join("; ") || "(none)"}
 Progress: ${digest.progress.join("; ") || "(none)"}
 Decisions: ${digest.decisions.join("; ") || "(none)"}
-${overturned}${standing}
+${overturned}${standing}${askState}
 Rewrite the note in at most ${BRIEF_MAX} characters, present tense, dense, no bullet points, no preamble. Keep what still matters, drop what is now done, add what changed. Start with the project name and where it stands.`
 }
 

@@ -452,11 +452,15 @@ export class ProjectStore extends EventEmitter {
    */
   private async foldBrief(project: Project, digest: MeetingDigest, reversed: { old: string; now: string }[] = []): Promise<string> {
     const inForce = liveDecisions(project).slice(0, 8).map((d) => d.text)
+    const asks = {
+      open: project.asks.filter((a) => a.status === "open").slice(0, 12).map((a) => (a.due ? `${a.text} (due ${a.due})` : a.text)),
+      finished: project.asks.filter((a) => a.status !== "open").slice(-12).map((a) => a.text)
+    }
     try {
       const { text } = await this.deps.llm.chat(
         [
           { role: "system", content: "You write dense status notes. Reply with the note only, no preamble, no markdown." },
-          { role: "user", content: buildFoldPrompt(project.name, project.brief, digest, reversed, inForce) }
+          { role: "user", content: buildFoldPrompt(project.name, project.brief, digest, reversed, inForce, asks) }
         ],
         undefined,
         "requests"
