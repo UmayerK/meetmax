@@ -13,6 +13,7 @@ import {
 } from "../../shared/types"
 import { DeepgramSocket } from "./deepgram"
 import type { AsrModel } from "./asrModel"
+import { QuestionAssembler } from "./questionAssembler"
 import { LocalAsrSocket, type RefineOptions } from "./localAsr"
 import type { MeetingStore } from "./meetings"
 import type { ReportGenerator } from "./reports"
@@ -31,6 +32,8 @@ interface Deps {
   refine?: (language: LanguageCode) => RefineOptions | null
   /** The project to file this meeting under, read once when the meeting starts. */
   projectId?: () => string | null
+  /** Silence that still belongs to the same question; default {@link QUESTION_GAP_MS}. */
+  questionGapMs?: number
   /** Injectable for tests. */
   createSocket?: (deviceId: string, language: string) => TranscriptionSocket
   /** A finished session was saved (main writes it as a text file); errors are the caller's to handle. */
@@ -75,7 +78,8 @@ export class RecordingSession extends EventEmitter {
   private segments: TranscriptSegment[] = []
   /** Finished segments not yet closed into an utterance, per speaker channel. */
   private pending = new Map<string, TranscriptSegment[]>()
-  private lastUtterance: Utterance | null = null
+  /** Joins the utterances of one spoken question (see questionAssembler.ts) before anyone is told about them. */
+  private assembler: QuestionAssembler
   /** The meeting language and engine the current transcription engine was opened with (see syncEngine). */
   private engineKey = ""
   /** True while a transcription engine is starting. */
@@ -88,6 +92,7 @@ export class RecordingSession extends EventEmitter {
 
   constructor(private readonly deps: Deps) {
     super()
+    this.assembler = new QuestionAssembler((u) => this.emit("utterance", u), deps.questionGapMs)
   }
 
   state(): SessionState {
@@ -108,14 +113,14 @@ export class RecordingSession extends EventEmitter {
   }
 
   getLastUtterance(): Utterance | null {
-    return this.lastUtterance
+    return this.assembler.latest()
   }
 
   async start(): Promise<SessionState> {
     if (this.status !== "idle") return this.state()
     this.segments = []
     this.pending.clear()
-    this.lastUtterance = null
+    this.assembler.reset()
     this.reconnects = 0
     this.startedAt = Date.now()
     this.projectId = this.deps.projectId?.() ?? null
@@ -217,6 +222,7 @@ export class RecordingSession extends EventEmitter {
     this.teardown()
     this.segments = []
     this.pending.clear()
+    this.assembler.reset()
     this.setStatus("idle")
     if (active) this.deps.onDiscarded?.()
     return this.state()
@@ -231,6 +237,7 @@ export class RecordingSession extends EventEmitter {
     if (this.opening || this.reconnectTimer || this.engineChoice().key === this.engineKey) return
     // Words heard in the old language don't start an utterance (and an auto-answer) together with the new ones.
     this.pending.clear()
+    this.assembler.reset()
     const opened = this.openSocket()
     const socket = this.socket
     opened.then(
@@ -335,6 +342,11 @@ export class RecordingSession extends EventEmitter {
 
   private onTranscript(event: TranscriptEvent): void {
     this.emit("transcript", event)
+    // Deepgram's UtteranceEnd (no text): the speaker has been silent; close what is still open.
+    if (event.speechFinal && !event.text) {
+      for (const key of [...this.pending.keys()]) this.closeUtterance(key)
+      return
+    }
     if (!event.isFinal) return
     const segment: TranscriptSegment = {
       text: event.text,
@@ -348,21 +360,16 @@ export class RecordingSession extends EventEmitter {
     const pending = this.pending.get(key) ?? []
     pending.push(segment)
     this.pending.set(key, pending)
-    if (event.speechFinal || Date.now() - pending[0].timestamp > UTTERANCE_MAX_MS) this.closeUtterance(key)
+    if (event.speechFinal || Date.now() - pending[0].timestamp > UTTERANCE_MAX_MS) this.closeUtterance(key, event.speechFinal)
   }
 
-  private closeUtterance(key: string): void {
+  private closeUtterance(key: string, speechFinal = true): void {
     const pending = this.pending.get(key)
     if (!pending || pending.length === 0) return
-    const utterance: Utterance = {
-      text: pending.map((s) => s.text).join(" "),
-      speaker: pending[pending.length - 1].speaker,
-      channel: pending[pending.length - 1].channel ?? null,
-      timestamp: Date.now()
-    }
     this.pending.delete(key)
-    this.lastUtterance = utterance
-    this.emit("utterance", utterance)
+    const last = pending[pending.length - 1]
+    // Not emitted here: the assembler waits for the speaker to finish the question (or sends a clear "?" at once).
+    this.assembler.add({ text: pending.map((s) => s.text).join(" "), speaker: last.speaker, channel: last.channel ?? null, speechFinal })
   }
 
   private teardown(): void {

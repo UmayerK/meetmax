@@ -47,7 +47,10 @@ export class DeepgramSocket extends EventEmitter {
       interim_results: "true",
       punctuate: "true",
       smart_format: "true",
+      // 300 ms: Deepgram's documented live example; short pauses give fast finals, and QuestionAssembler re-joins a question split by them.
       endpointing: "300",
+      // 1000 ms: the documented minimum (interim results arrive ~1/s); closes an utterance when speech_final never came (noise-held VAD).
+      utterance_end_ms: "1000",
       vad_events: "true",
       diarize: "true"
     })
@@ -149,6 +152,8 @@ export function parseDeepgramMessage(raw: string): TranscriptEvent | null {
   } catch {
     return null
   }
+  // UtteranceEnd carries no text: it tells the session the speaker has been silent for utterance_end_ms.
+  if (msg?.type === "UtteranceEnd") return { text: "", isFinal: true, speechFinal: true, confidence: 1, speaker: null }
   if (msg?.type !== "Results") return null
   const alt = msg.channel?.alternatives?.[0]
   const text = typeof alt?.transcript === "string" ? alt.transcript.trim() : ""

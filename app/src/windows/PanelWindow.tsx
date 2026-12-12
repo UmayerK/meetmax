@@ -373,7 +373,7 @@ function Answers({ listening, handsFree, autoAllowed }: { listening: boolean; ha
                     threadId === th.id ? "bg-white/[0.07] text-[var(--ink)]" : "text-[var(--ink-2)]"
                   )}
                 >
-                  <span className="line-clamp-2">{th.question || t("(heard)")}</span>
+                  <span className={threadId === th.id ? "" : "line-clamp-2"}>{th.question || t("(heard)")}</span>
                   {th.answers > 1 && <span className="ml-1 text-[10px] text-[var(--ink-3)]">{th.answers}</span>}
                 </button>
               ))}
