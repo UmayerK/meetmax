@@ -181,9 +181,26 @@ ${key}`
       )
       return { text: res.choices[0]?.message?.content ?? "", tokens: res.usage?.total_tokens ?? 0 }
     } catch (err) {
+      if (route.own && imageUnsupported(err)) {
+        throw Object.assign(
+          new Error(t("{model} can't read images, so it can't analyze the screen. Pick a model that accepts images under Settings → Provider.", { model: route.model })),
+          { ownKey: true }
+        )
+      }
       throw route.own ? describeOwnKeyError(err, route.own) : err
     }
   }
+}
+
+/**
+ * A text-only model refusing a screenshot. OpenRouter answers 404 ("no endpoints that support image
+ * input") for a model that answers text fine on the same address; OpenAI-style servers answer 400
+ * naming image input. Only called for the vision request.
+ */
+export function imageUnsupported(err: unknown): boolean {
+  const status = (err as { status?: number })?.status
+  const raw = (err as { error?: { message?: string } })?.error?.message ?? (err instanceof Error ? err.message : String(err))
+  return status === 404 || (status === 400 && /image|vision|multimodal|image_url/i.test(raw))
 }
 
 /**

@@ -1,7 +1,7 @@
 import http from "node:http"
 import type { AddressInfo } from "node:net"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { describeRelayError, isNotesTask, Llm, maxTokensFor, planBlocked, type RelayAuth } from "../electron/services/llm"
+import { describeRelayError, imageUnsupported, isNotesTask, Llm, maxTokensFor, planBlocked, type RelayAuth } from "../electron/services/llm"
 import { RELAY_MODELS } from "../shared/plans"
 
 /** What the endpoint saw: model and bearer per request, so routing is asserted on the wire. */
@@ -17,6 +17,12 @@ beforeAll(async () => {
       const json = body ? JSON.parse(body) : {}
       // The connection prewarm (GET /models) is expected; only completions carry a routing decision.
       if (req.url?.endsWith("/chat/completions")) seen.push({ url: req.url, model: json.model, auth: req.headers.authorization })
+      // A text-only model asked to read a screenshot, the way OpenRouter refuses it.
+      if (req.url?.endsWith("/chat/completions") && json.model === "text-only" && JSON.stringify(json.messages).includes("image_url")) {
+        res.writeHead(404, { "Content-Type": "application/json" })
+        res.end(JSON.stringify({ error: { message: "No endpoints found that support image input", code: 404 } }))
+        return
+      }
       res.writeHead(200, { "Content-Type": "application/json" })
       res.end(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { total_tokens: 3 } }))
     })
@@ -108,6 +114,14 @@ describe("Llm routing (plans + notes model)", () => {
     })
     expect(() => llm.prewarm()).not.toThrow()
     expect(seen).toHaveLength(0)
+  })
+
+  it("analyze screen on a text-only model says the model can't read images, not '404, check the address'", async () => {
+    const llm = new Llm(settingsWith({ baseUrl: `${base}/v1`, model: "text-only", key: "sk-own" }))
+    await expect(llm.vision("aGk=", "what is on screen?")).rejects.toThrow(/text-only can't read images/)
+    expect(imageUnsupported({ status: 400, error: { message: "image input is not supported" } })).toBe(true)
+    expect(imageUnsupported({ status: 400, error: { message: "bad request" } })).toBe(false)
+    expect(imageUnsupported({ status: 401 })).toBe(false)
   })
 
   it("without a key and without a plan there is nothing to ask, and it says so", async () => {
