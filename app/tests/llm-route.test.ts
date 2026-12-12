@@ -101,6 +101,15 @@ describe("Llm routing (plans + notes model)", () => {
     expect(seen).toHaveLength(0)
   })
 
+  it("prewarm with a blocked plan does nothing and never throws (startup and Start listening call it)", () => {
+    seen.length = 0
+    const llm = new Llm(settingsWith(null), undefined, () => {
+      throw planBlocked("Sign in under Settings → Plan to get answers.")
+    })
+    expect(() => llm.prewarm()).not.toThrow()
+    expect(seen).toHaveLength(0)
+  })
+
   it("without a key and without a plan there is nothing to ask, and it says so", async () => {
     const llm = new Llm(settingsWith(null))
     await expect(ask(llm, "answer")).rejects.toThrow(/Connect a provider/)

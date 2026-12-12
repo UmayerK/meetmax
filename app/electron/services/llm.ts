@@ -97,7 +97,14 @@ ${key}`
   prewarm(): void {
     const own = this.settings.get().ownKey
     if (!own?.key && !own?.baseUrl) {
-      const relay = this.relay()
+      // Signed out, out of hours or revoked: the relay closure throws the plan's message. Warming is
+      // best effort and must never take startup or "Start listening" down with it.
+      let relay: RelayAuth | null = null
+      try {
+        relay = this.relay()
+      } catch {
+        return
+      }
       if (relay) prewarmProvider(`${relay.baseUrl.replace(/\/+$/, "")}/v1`, relay.token)
       return
     }
