@@ -24,7 +24,7 @@ import {
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
 import { useAudioCapture, useLiveTranscript, type Interim, type TranscriptLine } from "@/lib/capture"
-import { useEvent, useSessionState, useSettings, useSuggestions } from "@/lib/hooks"
+import { useEvent, usePlanView, useSessionState, useSettings, useSuggestions } from "@/lib/hooks"
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
@@ -34,7 +34,7 @@ import { Select, Toggle } from "@/components/ui/fields"
 import { Markdown } from "@/components/Markdown"
 import { AgentsSection } from "./AgentsSection"
 import { VoiceSection } from "./VoiceSection"
-import { PlanBanner, PlanSection } from "./PlanSection"
+import { onPlan, PlanBanner, PlanFooter, PlanSection } from "./PlanSection"
 
 /**
  * The panel attached under the toolbar: answers, the live transcript and settings as tabs, with
@@ -455,6 +455,7 @@ function Answers({ listening, handsFree, autoAllowed }: { listening: boolean; ha
  */
 function ProviderBar() {
   const [settings] = useSettings()
+  const [plan] = usePlanView()
   const [ownKeyForm, setOwnKeyForm] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const keepRef = useRef<HTMLButtonElement>(null)
@@ -521,6 +522,8 @@ function ProviderBar() {
         </button>
       </div>
     )
+  ) : onPlan(plan) ? (
+    <PlanFooter view={plan} onOwnKey={() => setOwnKeyForm(true)} />
   ) : (
     <div className="flex items-center gap-2 border-t border-[var(--hairline)] bg-[var(--mac-blue)]/10 px-3 py-1.5 text-[11.5px] text-white/80">
       <span className="min-w-0 flex-1 leading-snug">{t("Connect a provider to get answers.")}</span>

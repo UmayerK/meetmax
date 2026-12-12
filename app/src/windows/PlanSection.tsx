@@ -540,6 +540,33 @@ function Upgrade({ offers, onView, onClose }: { offers: PaidPlan[]; onView: (v: 
   )
 }
 
+/** True when answers come from the signed-in plan (billing on, signed in), so the panel must not ask for a key. */
+export function onPlan(view: PlanView | null): view is PlanView {
+  return Boolean(view && view.plan && view.status !== "billing-off" && view.status !== "signed-out")
+}
+
+/**
+ * The Answers footer for a plan user without an own key: where answers come from and what is left,
+ * in place of "Connect a provider". An own key stays one click away.
+ */
+export function PlanFooter({ view, onOwnKey }: { view: PlanView; onOwnKey: () => void }) {
+  const left = formatMinutes(Math.max(0, view.minutesLeft ?? 0))
+  const plan = view.plan ? t(PLAN_NAMES[view.plan]) : ""
+  return (
+    <div className="flex items-center gap-1.5 border-t border-[var(--hairline)] px-3 py-1.5 text-[11px] text-[var(--ink-3)]">
+      <span className="min-w-0 flex-1 truncate">
+        {view.status === "exhausted" || view.status === "revoked" || view.status === "expired" || view.status === "payment-failed"
+          ? view.message || t("Meetmax AI · {plan} · no hours left", { plan })
+          : t("Meetmax AI · {plan} · {time} left", { plan, time: left })}
+        {view.mode === "test" && <span className="ml-1.5 text-[9.5px] font-semibold tracking-wide text-amber-200">{t("TEST MODE")}</span>}
+      </span>
+      <button type="button" className="font-medium text-[var(--mac-blue)] hover:text-white" onClick={onOwnKey}>
+        {t("Use own key")}
+      </button>
+    </div>
+  )
+}
+
 /**
  * One slim line at the top of the Answers tab: the 80 % warning (dismissed once per billing period) or,
  * once the hours are gone, the paywall with its two ways out. Never a modal, never in the way of a meeting.
