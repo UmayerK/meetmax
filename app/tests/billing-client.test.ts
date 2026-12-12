@@ -293,7 +293,7 @@ describe("BillingService — test mode", () => {
     expect(start).toEqual({ ok: true, testCode: "123456" })
     await expect(b.signInVerify("a@example.com", "000000")).rejects.toThrow()
     const v = await b.signInVerify("a@example.com", "123456")
-    expect(v).toMatchObject({ status: "ok", plan: "free", email: "a@example.com", minutesLeft: 420, minutesTotal: 420, mode: "test", warn: false, paywall: false, estimated: false })
+    expect(v).toMatchObject({ status: "ok", plan: "free", email: "a@example.com", minutesLeft: 420, minutesTotal: 420, signupMinutesLeft: 300, mode: "test", warn: false, paywall: false, estimated: false })
     expect(views).toContain("ok")
     const auth = b.relayAuth()!
     expect(auth.baseUrl).toBe(`${srv.origin}/v1`)

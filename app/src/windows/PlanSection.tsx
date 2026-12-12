@@ -345,6 +345,9 @@ function Account({
               </span>
             )}
           </div>
+          {(view.signupMinutesLeft ?? 0) > 0 && (
+            <p className="row-hint">{t("incl. {time} signup hours, never expire", { time: formatMinutes(view.signupMinutesLeft ?? 0) })}</p>
+          )}
           {(view.queued ?? 0) > 0 && <p className="row-hint">{t("{n} min waiting to sync", { n: view.queued ?? 0 })}</p>}
         </div>
       </div>

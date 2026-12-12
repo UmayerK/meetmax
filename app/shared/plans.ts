@@ -111,6 +111,8 @@ export interface PlanView {
   minutesLeft?: number
   /** The allowance the bar is drawn against (signup granted + this month's). */
   minutesTotal?: number
+  /** Of minutesLeft, the signup minutes (Free): they never expire, unlike the month's. */
+  signupMinutesLeft?: number
   usedThisPeriod?: number
   periodEnd?: number
   cancelAtPeriodEnd?: boolean

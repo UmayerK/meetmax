@@ -199,6 +199,7 @@ export class BillingService extends EventEmitter {
       email: this.email ?? undefined,
       minutesLeft: left,
       minutesTotal: this.ent.allowanceThisPeriod,
+      signupMinutesLeft: Math.max(0, Math.min(estimate.signupMinutesLeft, this.ent.signupMinutesLeft)),
       usedThisPeriod: estimate.usedThisPeriod,
       periodEnd: this.ent.periodEnd,
       cancelAtPeriodEnd: this.ent.cancelAtPeriodEnd,
