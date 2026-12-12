@@ -97,6 +97,8 @@ class BillingHttpError extends Error {
   }
 }
 
+/** A cache whose server clock stamp (issuedAt) is older than this no longer allows AI until a fresh sync. */
+export const OFFLINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 10_000
 const CHECKOUT_RETRY_MS = 60_000
 
@@ -135,6 +137,8 @@ const MESSAGES: Record<EntitlementStatus, string> = {
   revoked: "This account was turned off. Sign in with another account or connect your own key."
 }
 
+const STALE_MESSAGE = "Meetmax has not reached the plans server for over 7 days, so AI answers are paused. Reconnect to the internet to sync, or connect your own API key."
+
 export class BillingService extends EventEmitter {
   private readonly now: () => number
   private key: KeyObject | null = null
@@ -147,7 +151,9 @@ export class BillingService extends EventEmitter {
   private meetingActive = false
   private grace = false
   /** Usage events not yet acknowledged by the server, by id (the meter's queue). */
-  private pending = new Map<string, number>()
+  private pending = new Map<string, { minutes: number; accountId?: string }>()
+  /** authed() calls run one at a time, so a slower older response can never land after a newer one. */
+  private chain: Promise<unknown> = Promise.resolve()
   private checkoutKey: { plan: string; card: string; key: string; at: number } | null = null
   private lastEmitted = ""
 
@@ -173,11 +179,18 @@ export class BillingService extends EventEmitter {
     if (this.deps.hasOwnKey()) return { status: "own-key", mode: "test", message: t(MESSAGES["own-key"]) }
     if (!this.token || !this.ent) return { status: "signed-out", mode: "test", message: t(MESSAGES["signed-out"]) }
 
+    // Only this account's queued usage is subtracted (events of another account are held by the meter).
     let queuedMinutes = 0
-    for (const m of this.pending.values()) queuedMinutes += m
+    let queuedCount = 0
+    for (const p of this.pending.values()) {
+      if (p.accountId !== undefined && p.accountId !== this.ent.accountId) continue
+      queuedMinutes += p.minutes
+      queuedCount++
+    }
     const estimate = spend(this.ent, queuedMinutes)
     let status: EntitlementStatus = this.revoked ? "revoked" : statusOf(estimate)
-    if (this.offline && (status === "ok" || status === "warning")) status = "offline"
+    const stale = this.isStale()
+    if ((this.offline || stale) && (status === "ok" || status === "warning")) status = "offline"
     const graceMeeting = this.grace && this.meetingActive && status !== "revoked"
     const left = Math.min(minutesLeft(estimate), minutesLeft(this.ent))
     return {
@@ -189,18 +202,32 @@ export class BillingService extends EventEmitter {
       usedThisPeriod: estimate.usedThisPeriod,
       periodEnd: this.ent.periodEnd,
       cancelAtPeriodEnd: this.ent.cancelAtPeriodEnd,
-      estimated: this.pending.size > 0,
-      queued: this.pending.size,
+      estimated: queuedCount > 0,
+      queued: queuedCount,
       warn: status === "warning",
       graceMeeting,
       paywall: status === "exhausted" && !graceMeeting,
-      message: t(MESSAGES[status]),
+      message: stale && status === "offline" ? t(STALE_MESSAGE) : t(MESSAGES[status]),
       mode: "test"
     }
   }
 
+  /** The last verified numbers are older than the offline window (server clock stamp vs now). */
+  private isStale(): boolean {
+    return !!this.ent && this.now() - this.ent.issuedAt > OFFLINE_WINDOW_MS
+  }
+
   aiAllowed(): boolean {
-    return aiAllowed(this.view())
+    const v = this.view()
+    // A stale cache shows its numbers but grants no AI until a fresh verified response (a meeting already
+    // in progress is never cut off).
+    if (v.status === "offline" && this.isStale() && !v.graceMeeting) return false
+    return aiAllowed(v)
+  }
+
+  /** The signed-in account the verified entitlement belongs to; null when signed out. */
+  accountId(): string | null {
+    return this.token && this.ent ? this.ent.accountId : null
   }
 
   /** For the LLM relay route: null when billing is off or nobody is signed in. Never log the token. */
@@ -214,7 +241,7 @@ export class BillingService extends EventEmitter {
 
   /** The meter's current queue (events not yet acknowledged); the estimate subtracts them. */
   applyUsage(queued: readonly UsageEvent[]): void {
-    this.pending = new Map(queued.map((e) => [e.id, Math.max(0, Math.floor(e.minutes))]))
+    this.pending = new Map(queued.map((e) => [e.id, { minutes: Math.max(0, Math.floor(e.minutes)), accountId: e.accountId }]))
     this.changed()
   }
 
@@ -235,10 +262,13 @@ export class BillingService extends EventEmitter {
 
   /** POST /v1/usage. Resolves only when the server acknowledged the whole batch; throws otherwise. */
   async postUsage(events: UsageEvent[]): Promise<UsageAck> {
-    const res = await this.authed<UsageAck>("POST", "/v1/usage", { events })
-    for (const e of events) this.pending.delete(e.id)
-    this.accept(res.entitlement)
-    return res
+    // Only the four wire fields leave the machine; the server derives the account from the token.
+    const wire = events.map(({ id, meetingKey, minutes, at }) => ({ id, meetingKey, minutes, at }))
+    return this.authed<UsageAck>("POST", "/v1/usage", { events: wire }, (res) => {
+      // Acked events stop being subtracted only once the new entitlement verified and was applied;
+      // otherwise they stay queued here (and in the meter) so the shown balance never rises.
+      if (!this.accept(res?.entitlement, events)) throw new Error(t("The server's answer could not be verified. Try again."))
+    })
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -337,35 +367,54 @@ export class BillingService extends EventEmitter {
   }
 
   /** A verified entitlement from the server replaces the cached one (server truth), for the same account only. */
-  private accept(signed: SignedEntitlement): void {
+  private accept(signed: SignedEntitlement, acked: readonly UsageEvent[] = []): boolean {
     const ent = this.verified(signed)
     if (!ent) {
       // Unverifiable answer: treat like no answer; keep the last verified numbers.
       this.offline = true
       this.changed()
-      return
+      return false
     }
     if (this.ent && ent.accountId !== this.ent.accountId) {
       this.clearAccount()
       this.changed()
-      return
+      return false
     }
+    if (this.ent && (ent.issuedAt < this.ent.issuedAt || ent.periodStart < this.ent.periodStart || (ent.periodStart === this.ent.periodStart && ent.usedThisPeriod < this.ent.usedThisPeriod))) {
+      // An older (replayed or overtaken) signed answer must never replace a newer one: keep what we have.
+      this.changed()
+      return false
+    }
+    for (const e of acked) this.pending.delete(e.id)
     this.ent = ent
     this.signed = signed
     this.offline = false
     this.revoked = ent.revoked
     this.save()
     this.changed()
+    return true
   }
 
-  private async authed<T>(method: string, route: string, body?: unknown): Promise<T> {
+  /** One authed request at a time; `apply` runs inside the slot, before the next request starts. */
+  private authed<T>(method: string, route: string, body?: unknown, apply?: (res: T) => void): Promise<T> {
+    const run = () => this.authedNow<T>(method, route, body, apply)
+    const p = this.chain.then(run, run)
+    this.chain = p.catch(() => undefined)
+    return p
+  }
+
+  private async authedNow<T>(method: string, route: string, body?: unknown, apply?: (res: T) => void): Promise<T> {
     if (!this.deps.config) throw new Error(t(MESSAGES["billing-off"]))
-    if (!this.token) throw new BillingHttpError(401, t(MESSAGES["signed-out"]))
+    const token = this.token
+    if (!token) throw new BillingHttpError(401, t(MESSAGES["signed-out"]))
+    let res: T
     try {
-      return await this.request<T>(method, route, body, this.token)
+      res = await this.request<T>(method, route, body, token)
     } catch (err) {
       const status = err instanceof BillingHttpError ? err.status : 0
-      if (status === 401) {
+      if (this.token !== token) {
+        throw err
+      } else if (status === 401) {
         this.clearAccount()
       } else if (status === 403 && (route !== "/v1/checkout" || (err as BillingHttpError).body?.error === "revoked")) {
         // 403 = the account is turned off (a declined test card on checkout is not a revocation)
@@ -378,6 +427,10 @@ export class BillingService extends EventEmitter {
       this.changed()
       throw err
     }
+    // The account changed while this was in flight: that answer is not for the current account.
+    if (this.token !== token) throw new BillingHttpError(0, t("The account changed while this request was running. Try again."))
+    apply?.(res)
+    return res
   }
 
   private async request<T>(method: string, route: string, body: unknown, token: string | null): Promise<T> {

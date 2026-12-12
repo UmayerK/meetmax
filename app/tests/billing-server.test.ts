@@ -191,12 +191,12 @@ describe("auth and signup minutes", () => {
     expect((await call("POST", "/v1/auth/start", { email: "not-an-email" })).status).toBe(400)
   })
 
-  it("a second account on the same machine gets 0 signup minutes; another machine gets 300", async () => {
+  it("a second account on the same machine gets 0 signup AND 0 monthly free minutes; another machine gets 300", async () => {
     await signIn("first@example.com", MACHINE_A)
     const second = await signIn("second@example.com", MACHINE_A)
     expect(second.ent.signupMinutesLeft).toBe(0)
-    expect(second.ent.monthlyMinutesLeft).toBe(120)
-    expect(second.ent.allowanceThisPeriod).toBe(120)
+    expect(second.ent.monthlyMinutesLeft).toBe(0)
+    expect(second.ent.allowanceThisPeriod).toBe(0)
     const other = await signIn("third@example.com", MACHINE_B)
     expect(other.ent.signupMinutesLeft).toBe(300)
   })
@@ -546,9 +546,8 @@ describe("chat/completions relay", () => {
   })
 
   it("exhausted free account is refused (402) except during a meeting that is still metering", async () => {
-    await signIn("first-on-machine@example.com", MACHINE_A)
-    const { token } = await signIn("broke@example.com", MACHINE_A) // 0 signup minutes
-    await useMinutes(token, 120)
+    const { token } = await signIn("broke@example.com", MACHINE_B)
+    await useMinutes(token, 420)
     const body = { model: RELAY_MODELS.fast, messages: [{ role: "user", content: "q" }] }
     expect((await call("POST", "/v1/chat/completions", body, token)).status).toBe(200) // grace: meeting in progress
     await advance(1)
@@ -618,3 +617,86 @@ describe("CLI", () => {
     expect(await health.json()).toMatchObject({ ok: true, mode: "test", origin: info.url })
   })
 })
+
+describe("hardening after review: one free allowance per machine", () => {
+  it("(a) uninstall/reinstall of the same account (also after a server restart) keeps the same balance", async () => {
+    const first = await signIn("keep@example.com", MACHINE_A)
+    await useMinutes(first.token, 100)
+    await srv.close()
+    srv = await boot()
+    const again = await signIn("keep@example.com", MACHINE_A)
+    expect(again.ent.accountId).toBe(first.ent.accountId)
+    expect(minutesLeft(again.ent)).toBe(420 - 100)
+    expect(again.ent.signupMinutesLeft + again.ent.monthlyMinutesLeft).toBe(320)
+  })
+
+  it("(b) a new email on a machine that already has an account gets 0 free minutes, now and every month; paid still works", async () => {
+    await signIn("owner@example.com", MACHINE_A)
+    const fresh = await signIn("farm@example.com", MACHINE_A)
+    expect(minutesLeft(fresh.ent)).toBe(0)
+    expect(fresh.ent.monthlyMinutes).toBe(0)
+    const body = { model: RELAY_MODELS.fast, messages: [{ role: "user", content: "q" }] }
+    expect((await call("POST", "/v1/chat/completions", body, fresh.token)).status).toBe(402)
+    await advance(31)
+    const next = verify((await call("GET", "/v1/entitlement", undefined, fresh.token)).json.entitlement)
+    expect(minutesLeft(next)).toBe(0)
+    const paid = await call("POST", "/v1/checkout", { plan: "pro", card: TEST_CARDS.success, idempotencyKey: "k-farm" }, fresh.token)
+    expect(minutesLeft(verify(paid.json.entitlement))).toBe(1800)
+    expect((await call("POST", "/v1/chat/completions", body, fresh.token)).status).toBe(200)
+  })
+
+  it("(c) the same email from a different machine never gets new signup minutes", async () => {
+    const first = await signIn("move@example.com", MACHINE_A)
+    await useMinutes(first.token, 420)
+    const moved = await signIn("move@example.com", MACHINE_B)
+    expect(moved.ent.accountId).toBe(first.ent.accountId)
+    expect(minutesLeft(moved.ent)).toBe(0)
+    expect(moved.ent.signupMinutesLeft).toBe(0)
+  })
+})
+
+describe("hardening after review: chat grace", () => {
+  const fast = { model: RELAY_MODELS.fast, messages: [{ role: "user", content: "q" }] }
+  const accurate = { model: RELAY_MODELS.accurate, messages: [{ role: "user", content: "notes" }] }
+  const MIN_DAYS = 1 / 1440
+  const post = (token: string, meetingKey: string, minutes = 1) =>
+    call("POST", "/v1/usage", { events: [{ id: `g-${++evSeq}-${crypto.randomUUID()}`, meetingKey, minutes, at: Date.now() }] }, token)
+
+  it("an exhausted account posting fresh 1-minute events every 9 minutes cannot keep the relay open", async () => {
+    await signIn("first@example.com", MACHINE_B) // someone else owns machine B's allowance
+    const { token } = await signIn("drain@example.com", MACHINE_A)
+    await useMinutes(token, 420) // real meeting "mk-1" ends the account's hours; it started with minutes
+    await advance(11 * MIN_DAYS)
+    expect((await call("POST", "/v1/chat/completions", fast, token)).status).toBe(402)
+    for (let i = 0; i < 12; i++) {
+      await advance(9 * MIN_DAYS)
+      expect((await post(token, `fresh-${i}`)).status).toBe(200)
+      expect((await call("POST", "/v1/chat/completions", fast, token)).status, `round ${i}`).toBe(402)
+      expect((await call("POST", "/v1/chat/completions", accurate, token)).status, `notes ${i}`).toBe(402)
+    }
+  })
+
+  it("the grace of a meeting that started with minutes is capped at 4 hours", async () => {
+    const { token } = await signIn("cap@example.com", MACHINE_A)
+    await useMinutes(token, 420) // exhausts; mk-1 started with minutes
+    let blockedAt = -1
+    for (let i = 0; i < 40 && blockedAt < 0; i++) {
+      await advance(9 * MIN_DAYS)
+      await call("POST", "/v1/usage", { events: [{ id: `cap-${i}-${crypto.randomUUID()}`, meetingKey: "mk-1", minutes: 1, at: 0 }] }, token)
+      if ((await call("POST", "/v1/chat/completions", fast, token)).status === 402) blockedAt = i
+    }
+    expect(blockedAt).toBeGreaterThan(20) // open for most of 4 h (9 min steps)
+    expect(blockedAt).toBeLessThanOrEqual(29) // closed by ~4.5 h
+  })
+
+  it("end-of-meeting notes: the accurate model answers for 15 minutes after the last event, the fast model does not", async () => {
+    const { token } = await signIn("notes@example.com", MACHINE_A)
+    await useMinutes(token, 420)
+    await advance(11 * MIN_DAYS) // out of the live-meeting grace
+    expect((await call("POST", "/v1/chat/completions", fast, token)).status).toBe(402)
+    expect((await call("POST", "/v1/chat/completions", accurate, token)).status).toBe(200)
+    await advance(5 * MIN_DAYS) // 16 min after the last event
+    expect((await call("POST", "/v1/chat/completions", accurate, token)).status).toBe(402)
+  })
+})
+

@@ -95,6 +95,11 @@ export interface UsageEvent {
   minutes: number
   /** Client clock, informational only: the server never grants or resets from it. */
   at: number
+  /**
+   * Local only, never sent: the account this was recorded under (from the verified entitlement). The meter
+   * sends an event only while that account is signed in; the server derives the account from the token.
+   */
+  accountId?: string
 }
 
 /** What the renderer is shown. No token, no account secrets. */

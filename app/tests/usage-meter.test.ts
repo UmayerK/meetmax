@@ -13,9 +13,11 @@ function fakeBilling(status: EntitlementStatus = "ok") {
   const b = {
     status,
     grace: false,
+    account: "acct-1" as string | null,
     applied: [] as number[],
     meeting: [] as boolean[],
     view: (): PlanView => ({ status: b.status, graceMeeting: b.grace }),
+    accountId: () => b.account,
     applyUsage: (q: readonly UsageEvent[]) => void b.applied.push(q.length),
     setMeetingActive: (active: boolean) => void b.meeting.push(active)
   }
@@ -76,7 +78,8 @@ describe("UsageMeter", () => {
     expect(new Set([a.id, b.id, c.id]).size).toBe(3)
     expect(a).toMatchObject({ minutes: 1, meetingKey: b.meetingKey })
     expect(c.meetingKey).toBe(a.meetingKey)
-    expect(Object.keys(a).sort()).toEqual(["at", "id", "meetingKey", "minutes"])
+    expect(Object.keys(a).sort()).toEqual(["accountId", "at", "id", "meetingKey", "minutes"])
+    expect(a.accountId).toBe("acct-1")
     expect(billing.meeting).toEqual([true])
     expect(billing.applied.at(-1)).toBe(3)
     expect(stored()).toHaveLength(3)
@@ -158,7 +161,7 @@ describe("UsageMeter", () => {
   })
 
   it("flushes every 30 s in batches of at most 200", async () => {
-    const events = Array.from({ length: 450 }, () => ({ id: randomUUID(), meetingKey: "k", minutes: 1, at: 0 }))
+    const events = Array.from({ length: 450 }, () => ({ id: randomUUID(), meetingKey: "k", minutes: 1, at: 0, accountId: "acct-1" }))
     fs.writeFileSync(file, JSON.stringify({ events, dropped: 0 }))
     const server = fakeServer()
     server.offline = true
@@ -231,6 +234,87 @@ describe("UsageMeter", () => {
     billing.grace = true
     vi.advanceTimersByTime(2 * MIN)
     expect(meter.queued()).toHaveLength(3)
+    meter.stop()
+  })
+
+  it("sends only the signed-in account's events, with exactly four wire fields", async () => {
+    const billing = fakeBilling("ok")
+    const server = fakeServer()
+    server.offline = true
+    const meter = new UsageMeter({ billing, file, post: server.post })
+    meter.onSessionState("recording")
+    vi.advanceTimersByTime(2 * MIN)
+    billing.account = "acct-2"
+    vi.advanceTimersByTime(MIN)
+    meter.onSessionState("idle")
+    await meter.flush() // the idle flush, still offline
+    server.offline = false
+    server.batches.length = 0
+    await meter.flush()
+    const wire = server.batches.flat()
+    expect(wire).toHaveLength(1)
+    for (const e of wire) expect(Object.keys(e).sort()).toEqual(["at", "id", "meetingKey", "minutes"])
+    expect(server.batches.flat().length).toBe(1) // acct-1's two events were never on the wire
+    meter.stop()
+  })
+
+  it("holds another account's events while signed out or signed in elsewhere, then drops them after a successful send", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    const billing = fakeBilling("ok")
+    const server = fakeServer()
+    server.offline = true
+    const meter = new UsageMeter({ billing, file, post: server.post })
+    meter.onSessionState("recording")
+    vi.advanceTimersByTime(2 * MIN)
+    meter.onSessionState("idle")
+    expect(meter.queued()).toHaveLength(2)
+    server.offline = false
+    server.post.mockClear()
+    server.batches.length = 0
+    billing.status = "signed-out"
+    billing.account = null
+    await meter.flush()
+    expect(server.post).not.toHaveBeenCalled()
+    billing.status = "ok"
+    billing.account = "acct-B" // nothing of B's yet: A's events are held, not sent
+    await meter.flush()
+    expect(server.post).not.toHaveBeenCalled()
+    expect(meter.queued()).toHaveLength(2)
+    meter.onSessionState("recording")
+    vi.advanceTimersByTime(MIN)
+    meter.onSessionState("idle")
+    await vi.waitFor(() => expect(meter.queued()).toHaveLength(0))
+    expect(server.batches.flat()).toHaveLength(1)
+    expect(server.batches.flat().every((e) => !("accountId" in e))).toBe(true)
+    expect(meter.queued()).toHaveLength(0) // A's two events dropped after B's successful send
+    expect(warn.mock.calls.some((c) => /dropped 2 held/.test(String(c[0])))).toBe(true)
+    warn.mockRestore()
+    meter.stop()
+  })
+
+  it("discards a batch the server refuses with a 4xx (not 401/403/429) instead of retrying forever; keeps it otherwise", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    const billing = fakeBilling("ok")
+    let code = 400
+    const post = vi.fn(async () => {
+      throw Object.assign(new Error("refused"), { status: code })
+    })
+    const meter = new UsageMeter({ billing, file, post: post as never })
+    meter.onSessionState("recording")
+    vi.advanceTimersByTime(2 * MIN)
+    code = 500
+    meter.onSessionState("idle")
+    await meter.flush()
+    for (const keep of [401, 403, 429, 500, 0]) {
+      code = keep
+      await meter.flush()
+      expect(meter.queued(), String(keep)).toHaveLength(2)
+    }
+    code = 422
+    await meter.flush()
+    expect(meter.queued()).toHaveLength(0)
+    expect(warn.mock.calls.some((c) => /discarded 2/.test(String(c[0])))).toBe(true)
+    warn.mockRestore()
     meter.stop()
   })
 })
