@@ -75,8 +75,9 @@ describe("own key helpers", () => {
     expect(normalizeBaseUrl("https://openrouter.ai/api/v1/chat/completions")).toBe("https://openrouter.ai/api/v1")
   })
 
-  it("asks reasoning models for low effort, and only them", () => {
-    expect(reasoningFor("gpt-5.5")).toEqual({ reasoning_effort: "low" })
+  it("asks reasoning models for low effort on OpenAI-style endpoints, and only them", () => {
+    expect(reasoningFor("gpt-5-mini")).toEqual({ reasoning_effort: "minimal" })
+    expect(reasoningFor("gpt-5.5")).toEqual({ reasoning_effort: "none" })
     expect(reasoningFor("openai/o4-mini")).toEqual({ reasoning_effort: "low" })
     expect(reasoningFor("gpt-4.1-mini")).toEqual({})
     expect(reasoningFor("llama3.2")).toEqual({})
@@ -160,7 +161,7 @@ describe("Llm with an own key", () => {
     expect(chunks.join("")).toBe("Hello")
     expect(res.tokens).toBe(5)
     const [call] = chatCalls()
-    expect(call.body.reasoning_effort).toBe("low")
+    expect(call.body.reasoning_effort).toBe("none")
     // A reasoning model reports its thinking inside the same budget: leave it uncapped.
     expect(call.body.max_tokens).toBeUndefined()
     expect(call.auth).toBe("Bearer none")

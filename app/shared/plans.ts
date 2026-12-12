@@ -206,3 +206,9 @@ export interface BillingApi {
 
 /** Model names the relay understands; it maps them to its own upstream models. */
 export const RELAY_MODELS = { fast: "meetmax-fast", accurate: "meetmax-accurate" } as const
+
+/**
+ * The pre-filled model for an OpenRouter key: fastest first word with top-tier answers and no hidden
+ * thinking (docs/plans/1.13.0/model-research.md). Never overrides a model the user chose.
+ */
+export const RECOMMENDED_OPENROUTER_MODEL = "qwen/qwen3-next-80b-a3b-instruct"

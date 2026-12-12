@@ -1,3 +1,4 @@
+import { ModelHint } from "./ModelHint"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Check, ChevronLeft, ChevronRight, Copy, Mic, Monitor, Sparkles, TerminalSquare } from "lucide-react"
@@ -263,6 +264,7 @@ function AnswersStep({ settings, update }: StepProps) {
             ))}
           </datalist>
         </label>
+        <ModelHint baseUrl={baseUrl} model={model} onPick={setModel} />
       </div>
 
       <div className="flex max-w-[560px] items-center gap-2">

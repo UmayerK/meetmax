@@ -1,10 +1,13 @@
 import OpenAI from "openai"
 import { getLanguage, type LanguageCode, type OwnKey } from "../../shared/types"
-import { describeOwnKeyError, PLAIN_BOX, reasoningFor, type SecretBox } from "./ownKey"
+import { describeOwnKeyError, isUnknownParamError, PLAIN_BOX, reasoningFor, stripExtras, type SecretBox } from "./ownKey"
 import type { SettingsStore } from "./settings"
 import { prewarmProvider, providerFetch } from "./transport"
 import { RELAY_MODELS } from "../../shared/plans"
 import { t } from "../../shared/i18n"
+
+type ChatNonStream = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming
+type ChatStream = OpenAI.Chat.ChatCompletionCreateParamsStreaming
 
 /** Everything that needs a model ends here when no provider is connected. */
 const NO_PROVIDER = t("Connect a provider in Settings to get answers. Meetmax does not answer through its own server.")
@@ -121,18 +124,38 @@ ${key}`
   /** Chat completion; streams through `onChunk` when provided. */
   async chat(messages: LlmMessage[], onChunk?: (delta: string) => void, task: LlmTask = "answer", signal?: AbortSignal): Promise<LlmResult> {
     const route = this.route(task)
-    const params = {
+    let params: Record<string, unknown> & { model: string; messages: LlmMessage[] } = {
       model: route.model,
       messages,
       max_tokens: maxTokensFor(task, route.model),
-      ...(route.own ? reasoningFor(route.model) : {}),
+      ...(route.own && !this.plainModels.has(route.model) ? reasoningFor(route.model, route.own.baseUrl) : {}),
       // OpenRouter answers from whichever upstream is fastest for this request instead of its
       // default ranking. Other OpenAI-compatible endpoints ignore the extra field.
-      ...(route.own && /openrouter\.ai/i.test(route.own.baseUrl) ? { provider: { sort: "latency" as const, allow_fallbacks: true } } : {})
+      ...(route.own && !this.plainModels.has(route.model) && /openrouter\.ai/i.test(route.own.baseUrl) ? { provider: { sort: "latency" as const, allow_fallbacks: true } } : {})
     }
-    try {
+    // One retry without the extra fields (reasoning, provider sort) when an endpoint rejects them as
+    // unknown, so a local server never breaks on a hint it does not understand. Remembered per model.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.runChat(route, params, onChunk, signal)
+      } catch (err) {
+        if (attempt === 0 && route.own && isUnknownParamError(err) && Object.keys(stripExtras(params)).length < Object.keys(params).length) {
+          this.plainModels.add(route.model)
+          params = stripExtras(params)
+          continue
+        }
+        throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
+      }
+    }
+  }
+
+  /** Models whose endpoint rejected the reasoning/provider fields once; they are sent plain from then on. */
+  private readonly plainModels = new Set<string>()
+
+  private async runChat(route: Route, params: Record<string, unknown>, onChunk: ((delta: string) => void) | undefined, signal?: AbortSignal): Promise<LlmResult> {
+    {
       if (!onChunk) {
-        const res = await route.client.chat.completions.create(params, { headers: route.headers, signal })
+        const res = await route.client.chat.completions.create(params as unknown as ChatNonStream, { headers: route.headers, signal })
         return { text: res.choices[0]?.message?.content ?? "", tokens: res.usage?.total_tokens ?? 0 }
       }
       const stream = await route.client.chat.completions.create(
@@ -140,9 +163,9 @@ ${key}`
           ...params,
           stream: true,
           // Usage comes back on the last chunk so the app can count tokens. Obfuscation padding costs
-          // a little latency on OpenAI streams and nothing reads it.
-          stream_options: { include_usage: true, include_obfuscation: false }
-        },
+          // a little latency on OpenAI streams and nothing reads it (dropped on the plain retry).
+          stream_options: route.own && this.plainModels.has(route.model) ? { include_usage: true } : { include_usage: true, include_obfuscation: false }
+        } as unknown as ChatStream,
         { headers: route.headers, signal }
       )
       let text = ""
@@ -156,8 +179,6 @@ ${key}`
         if (chunk.usage?.total_tokens) tokens = chunk.usage.total_tokens
       }
       return { text, tokens }
-    } catch (err) {
-      throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
     }
   }
 
@@ -168,7 +189,7 @@ ${key}`
       const res = await route.client.chat.completions.create(
         {
           model: route.model,
-          ...(route.own ? reasoningFor(route.model) : {}),
+          ...(route.own ? reasoningFor(route.model, route.own.baseUrl) : {}),
           messages: [
             ...(system ? [{ role: "system" as const, content: system }] : []),
             {

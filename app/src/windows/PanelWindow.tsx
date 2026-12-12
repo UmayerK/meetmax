@@ -1,3 +1,4 @@
+import { ModelHint } from "./ModelHint"
 import { useEffect, useRef, useState } from "react"
 import { Camera, Check, CircleHelp, Copy, Eraser, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2 } from "lucide-react"
 import {
@@ -735,6 +736,7 @@ function OwnKeyForm({
             ))}
           </datalist>
         </label>
+        <ModelHint baseUrl={baseUrl} model={model} onPick={setModel} />
       </div>
 
       <div className="mt-2 flex items-center gap-2">

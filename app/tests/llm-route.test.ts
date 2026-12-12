@@ -139,3 +139,53 @@ describe("Llm routing (plans + notes model)", () => {
     await expect(ask(llm, "answer")).rejects.toThrow(/Connect a provider/)
   })
 })
+
+describe("Llm drops reasoning fields an endpoint rejects", () => {
+  const bodies: Record<string, unknown>[] = []
+  let strict: http.Server
+  let strictBase = ""
+  beforeAll(async () => {
+    strict = http.createServer((req, res) => {
+      let body = ""
+      req.on("data", (d) => (body += d))
+      req.on("end", () => {
+        if (!req.url?.endsWith("/chat/completions")) {
+          res.writeHead(200, { "Content-Type": "application/json" })
+          return res.end("{}")
+        }
+        const json = JSON.parse(body)
+        bodies.push(json)
+        if ("reasoning_effort" in json) {
+          res.writeHead(400, { "Content-Type": "application/json" })
+          return res.end(JSON.stringify({ error: { message: "Unknown parameter: reasoning_effort", code: 400 } }))
+        }
+        res.writeHead(200, { "Content-Type": "application/json" })
+        res.end(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { total_tokens: 3 } }))
+      })
+    })
+    await new Promise<void>((resolve) => strict.listen(0, "127.0.0.1", resolve))
+    strictBase = `http://127.0.0.1:${(strict.address() as AddressInfo).port}`
+  })
+  afterAll(() => strict.close())
+
+  it("retries once without the field, then remembers it for that model", async () => {
+    bodies.length = 0
+    const llm = new Llm(settingsWith({ baseUrl: `${strictBase}/v1`, model: "gpt-oss-20b", key: "sk-own" }))
+    expect((await ask(llm, "answer")).text).toBe("ok")
+    expect(bodies).toHaveLength(2)
+    expect(bodies[0].reasoning_effort).toBe("low")
+    expect("reasoning_effort" in bodies[1]).toBe(false)
+    await ask(llm, "answer")
+    expect(bodies).toHaveLength(3)
+    expect("reasoning_effort" in bodies[2]).toBe(false)
+  })
+
+  it("never sends OpenRouter's reasoning object to another host", async () => {
+    bodies.length = 0
+    const llm = new Llm(settingsWith({ baseUrl: `${strictBase}/v1`, model: "qwen/qwen3.8-flash", key: "sk-own" }))
+    await ask(llm, "answer")
+    expect(bodies).toHaveLength(1)
+    expect("reasoning" in bodies[0]).toBe(false)
+    expect("provider" in bodies[0]).toBe(false)
+  })
+})
