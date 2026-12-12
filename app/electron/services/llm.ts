@@ -157,7 +157,7 @@ ${key}`
       }
       return { text, tokens }
     } catch (err) {
-      throw route.own ? describeOwnKeyError(err, route.own) : err
+      throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
     }
   }
 
@@ -190,7 +190,7 @@ ${key}`
           { ownKey: true }
         )
       }
-      throw route.own ? describeOwnKeyError(err, route.own) : err
+      throw route.own ? describeOwnKeyError(err, route.own) : markRelay(err)
     }
   }
 }
@@ -241,10 +241,26 @@ export function planBlocked(message: string): Error {
 const OUT_OF_HOURS = t("Out of AI hours. Transcription keeps working. Upgrade in Settings or connect your own key for answers.")
 const PAYMENT_FAILED = t("Your last payment failed. Update your card in Settings to keep your plan.")
 
+/** Tag an error that came from the plan's relay, so its message speaks about Meetmax AI, not a provider. */
+function markRelay(err: unknown): unknown {
+  if (err && typeof err === "object") (err as { relay?: boolean }).relay = true
+  return err
+}
+
+const RELAY_UNREACHABLE = "Cannot reach Meetmax AI. Check your internet connection. Transcription keeps working."
+const RELAY_DOWN = "Meetmax AI is not answering right now. Try again in a moment. Transcription keeps working."
+const RELAY_SIGNED_OUT = "Your Meetmax sign-in has expired. Sign in again under Settings → Plan."
+
 export function describeRelayError(err: unknown): string {
   // Errors from the provider are already worded (see describeOwnKeyError).
   if (err instanceof Error && (err as { ownKey?: boolean }).ownKey) return err.message
   const status = (err as { status?: number })?.status
+  if ((err as { relay?: boolean })?.relay) {
+    const text = err instanceof Error ? err.message : String(err)
+    if (status === 401 || status === 403) return t(RELAY_SIGNED_OUT)
+    if (status === undefined && /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|network|Connection error|timed out/i.test(text)) return t(RELAY_UNREACHABLE)
+    if (status !== undefined && status >= 500) return t(RELAY_DOWN)
+  }
   // The plan relay says why it refused (scripts/test-billing-server.mjs): hours or payment, never "no provider".
   if (status === 402) {
     const body = (err as { error?: { error?: string } | string })?.error

@@ -98,6 +98,16 @@ describe("Llm routing (plans + notes model)", () => {
     expect(describeRelayError(Object.assign(new Error("402"), { status: 402, error: { error: "payment-failed" } }))).toMatch(/payment failed/)
   })
 
+  it("a relay that cannot be reached or fails says so in plan words, never 'the API address in Settings'", async () => {
+    const llm = new Llm(settingsWith(null), undefined, () => ({ baseUrl: "http://127.0.0.1:9", token: "t" }) as RelayAuth)
+    const err = await llm.chat([{ role: "user", content: "hi" }]).catch((e: unknown) => e)
+    expect(describeRelayError(err)).toMatch(/Cannot reach Meetmax AI/)
+    expect(describeRelayError(err)).not.toMatch(/API address/)
+    const down = Object.assign(new Error("503"), { status: 503, relay: true })
+    expect(describeRelayError(down)).toMatch(/not answering right now/)
+    expect(describeRelayError(Object.assign(new Error("401"), { status: 401, relay: true }))).toMatch(/Sign in again/)
+  })
+
   it("a blocked plan stops the request before anything is sent", async () => {
     seen.length = 0
     const llm = new Llm(settingsWith(null), undefined, () => {
