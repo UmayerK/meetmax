@@ -81,7 +81,7 @@ interface Rig {
   execCalls: { cmd: string; args: string[]; input?: string }[]
 }
 
-async function rig(opts: { start?: boolean; exec?: Exec; projects?: BridgeDeps["projects"] } = {}): Promise<Rig> {
+async function rig(opts: { start?: boolean; exec?: Exec; projects?: BridgeDeps["projects"]; voice?: BridgeDeps["voice"] } = {}): Promise<Rig> {
   const dir = tmpDir()
   const port = await freePort()
   const settings = { bridgeEnabled: true, bridgePort: port }
@@ -146,6 +146,7 @@ async function rig(opts: { start?: boolean; exec?: Exec; projects?: BridgeDeps["
     mirrorFile: path.join(dir, "userData", "bridge.json"),
     requests,
     ...(opts.projects ? { projects: opts.projects } : {}),
+    ...(opts.voice ? { voice: opts.voice } : {}),
     exec
   }
   const bridge = new AgentBridge(deps)
@@ -1020,3 +1021,31 @@ describe("project memory routes", () => {
   })
 })
 
+describe("bridge: voice profile for agents", () => {
+  it("answers 503 when the build has no voice store", async () => {
+    const r = await rig()
+    expect((await call(r, "GET", "/voice")).status).toBe(503)
+  })
+
+  it("sharing off: shared false and no profile text crosses the bridge", async () => {
+    const r = await rig({ voice: { agentText: () => "" } })
+    const res = await call(r, "GET", "/voice")
+    expect(res.status).toBe(200)
+    expect(res.json).toEqual({ shared: false })
+  })
+
+  it("sharing on: the MCP tool reads the profile through the real bridge client", async () => {
+    let shared = true
+    const r = await rig({ voice: { agentText: () => (shared ? "Short sentences. Starts with 'yeah so'." : "") } })
+    expect((await call(r, "GET", "/voice")).json).toEqual({ shared: true, profile: "Short sentences. Starts with 'yeah so'." })
+    const mcp = path.resolve(__dirname, "..", "..", "mcp")
+    const client = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "bridge-client.mjs")).href)
+    const tools = await import(/* @vite-ignore */ pathToFileURL(path.join(mcp, "tools", "voice.mjs")).href)
+    const bridge = client.createBridge({ url: r.base, token: r.token })
+    expect((await tools.voiceProfileTool.handler({}, { bridge })).text).toContain("yeah so")
+    shared = false
+    const off = await tools.voiceProfileTool.handler({}, { bridge })
+    expect(off.shared).toBe(false)
+    expect(off.text).not.toContain("yeah so")
+  })
+})

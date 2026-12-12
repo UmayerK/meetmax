@@ -192,7 +192,8 @@ function bootstrap(): void {
     file: process.env.MEETMAX_BRIDGE_FILE || path.join(os.homedir(), ".meetmax", BRIDGE_FILE),
     mirrorFile: path.join(userData, BRIDGE_FILE),
     requests,
-    projects
+    projects,
+    voice
   })
   settings.setBridgeStatusSource(() => bridge.status())
   // Every finished meeting lands in the memory file of each agent set to auto-share, before the next one starts.
@@ -409,7 +410,19 @@ function instrument({ logger, settings, session, chat, windows }: InstrumentDeps
   })
   session.on("utterance", (u) => logger.info("session", "utterance", { speaker: u.speaker, chars: u.text.length }))
   chat.on("message", (m) => logger.info("chat", `${m.role}/${m.kind}`, { chars: m.text.length }))
-  chat.on("busy", (busy) => logger.debug("chat", `busy ${busy}`))
+  // Time to the first visible word, measured in this process from the moment the answer turns busy.
+  // Logged after the chunk has already gone to the windows, and deferred, so it never delays it.
+  let answerStart = 0
+  chat.on("busy", (busy) => {
+    logger.debug("chat", `busy ${busy}`)
+    answerStart = busy ? performance.now() : 0
+  })
+  chat.on("chunk", () => {
+    if (!answerStart) return
+    const ms = Math.round(performance.now() - answerStart)
+    answerStart = 0
+    setImmediate(() => logger.info("chat", "first word", { ms, voice: settings.get().voiceMatch }))
+  })
   settings.onChange((s) =>
     logger.info("settings", "changed", {
       source: s.audioSource,

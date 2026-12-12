@@ -60,7 +60,8 @@ function statusLine(profile: VoiceProfile): string {
   if (!profile.updatedAt) return ""
   const when = formatWhen(profile.updatedAt)
   if (profile.source === "manual") {
-    return profile.meetingsUsed > 0
+    if (profile.meetingsUsed === 1) return t("Written by you · 1 meeting read · updated {when}", { when })
+    return profile.meetingsUsed > 1
       ? t("Written by you · {n} meetings read · updated {when}", { n: profile.meetingsUsed, when })
       : t("Written by you · updated {when}", { when })
   }

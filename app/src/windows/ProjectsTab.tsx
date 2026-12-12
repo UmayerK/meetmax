@@ -105,6 +105,8 @@ export function ProjectsTab() {
     setBusy(false)
     const next = await api.invoke("projects:list").catch(() => null)
     if (next) setList(next)
+    // Setting the active project saves quietly (no projects:changed), so read it back here.
+    setActive(await api.invoke("projects:active").catch(() => null))
     if (selected) setView(await api.invoke("projects:view", selected).catch(() => null))
   }
 

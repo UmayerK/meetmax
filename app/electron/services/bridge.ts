@@ -66,6 +66,11 @@ export interface BridgeDeps {
   }
   /** Where the questions and answers of the live conversation come from; without it snapshots carry none. */
   chat?: { getHistory(): ChatMessage[] }
+  /**
+   * The voice profile, for agents: agentText() is empty unless the user turned on "Let agents read
+   * the profile", so with the switch off nothing of it crosses the bridge.
+   */
+  voice?: { agentText(): string }
   logger: Pick<Logger, "info" | "warn" | "error" | "debug">
   version: string
   pid: number
@@ -485,6 +490,15 @@ export class AgentBridge {
           const memory = projects.memory(ref || null, meetings)
           if (!memory) throw new HttpError(404, ref ? `Unknown project: ${ref}` : "No projects yet")
           return { memory }
+        }
+      },
+      {
+        method: "GET",
+        pattern: /^\/voice$/,
+        run: () => {
+          if (!this.deps.voice) throw new HttpError(503, "Voice matching is not available in this build")
+          const profile = this.deps.voice.agentText()
+          return profile ? { shared: true, profile } : { shared: false }
         }
       },
       {
