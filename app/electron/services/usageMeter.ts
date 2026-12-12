@@ -18,7 +18,7 @@ const MINUTE_MS = 60_000
 const METERED = new Set(["ok", "warning", "offline"])
 
 export interface UsageMeterDeps {
-  billing: Pick<BillingService, "view" | "applyUsage" | "setMeetingActive"> & Partial<Pick<BillingService, "postUsage">>
+  billing: Pick<BillingService, "view" | "applyUsage" | "setMeetingActive"> & Pick<BillingService, "accountId"> & Partial<Pick<BillingService, "postUsage">>
   /** usage-queue.json in userData. */
   file: string
   now?: () => number
@@ -35,7 +35,14 @@ interface QueueFile {
 
 function isEvent(e: unknown): e is UsageEvent {
   const o = e as Record<string, unknown> | null
-  return !!o && typeof o.id === "string" && typeof o.meetingKey === "string" && typeof o.minutes === "number" && typeof o.at === "number"
+  return (
+    !!o &&
+    typeof o.id === "string" &&
+    typeof o.meetingKey === "string" &&
+    typeof o.minutes === "number" &&
+    typeof o.at === "number" &&
+    (o.accountId === undefined || typeof o.accountId === "string")
+  )
 }
 
 /**
@@ -128,25 +135,52 @@ export class UsageMeter {
 
   private async send(): Promise<{ sent: number; kept: number }> {
     let sent = 0
-    const status = this.deps.billing.view().status
-    const post = this.deps.post ?? ((events: UsageEvent[]) => this.deps.billing.postUsage!(events))
-    if (status === "billing-off" || status === "signed-out" || (!this.deps.post && !this.deps.billing.postUsage)) {
+    const billing = this.deps.billing
+    const status = billing.view().status
+    const post = this.deps.post ?? ((events: UsageEvent[]) => billing.postUsage!(events))
+    if (status === "billing-off" || status === "signed-out" || (!this.deps.post && !billing.postUsage)) {
       return { sent, kept: this.queue.length }
     }
-    while (this.queue.length > 0) {
-      const batch = this.queue.slice(0, BATCH)
+    // Only the signed-in account's events go out. Another account's (or untagged) events are held.
+    const account = billing.accountId()
+    if (!account) return { sent, kept: this.queue.length }
+    while (true) {
+      const batch = this.queue.filter((e) => e.accountId === account).slice(0, BATCH)
+      if (batch.length === 0) break
+      // The wire carries id, meetingKey, minutes, at only; the server derives the account from the token.
+      const wire = batch.map(({ id, meetingKey, minutes, at }) => ({ id, meetingKey, minutes, at }))
+      let discard = false
       try {
-        await post(batch)
-      } catch {
-        break // offline or refused: keep them, retry next flush with the same ids
+        await post(wire)
+      } catch (err) {
+        const code = (err as { status?: unknown } | null)?.status
+        // A client error that will never succeed (not auth, not rate limit): drop the batch, never loop on it.
+        if (typeof code === "number" && code >= 400 && code < 500 && code !== 401 && code !== 403 && code !== 429) {
+          discard = true
+          console.warn(`[usage] discarded ${batch.length} usage event(s) the server refused (${code})`)
+        } else {
+          break // offline or refused: keep them, retry next flush with the same ids
+        }
       }
+      if (billing.accountId() !== account) break // signed out or switched mid-flight: re-evaluate next flush
       const done = new Set(batch.map((e) => e.id))
       this.queue = this.queue.filter((e) => !done.has(e.id))
-      sent += batch.length
+      if (!discard) {
+        sent += batch.length
+        this.dropOthers(account)
+      }
       this.save()
-      this.deps.billing.applyUsage(this.queue)
+      billing.applyUsage(this.queue)
     }
     return { sent, kept: this.queue.length }
+  }
+
+  /** After a successful send for `account`, events held for any other account are dropped (counted, logged). */
+  private dropOthers(account: string): void {
+    const before = this.queue.length
+    this.queue = this.queue.filter((e) => e.accountId === account)
+    const n = before - this.queue.length
+    if (n > 0) console.warn(`[usage] dropped ${n} held usage event(s) of another account`)
   }
 
   private metered(): boolean {
@@ -161,11 +195,13 @@ export class UsageMeter {
     const step = Math.min(MAX_STEP_MS, Math.max(0, at - this.lastTick))
     this.lastTick = at
     if (!this.metered()) return
+    const accountId = this.deps.billing.accountId() ?? undefined
+    if (!accountId) return
     this.carryMs += step
     let added = 0
     while (this.carryMs >= MINUTE_MS) {
       this.carryMs -= MINUTE_MS
-      this.queue.push({ id: randomUUID(), meetingKey: this.meetingKey, minutes: 1, at })
+      this.queue.push({ id: randomUUID(), meetingKey: this.meetingKey, minutes: 1, at, accountId })
       added++
     }
     if (!added) return

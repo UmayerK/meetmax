@@ -49,8 +49,13 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const PERIOD_MS = 30 * DAY_MS
 const CODE_TTL_MS = 10 * 60 * 1000
 const CODE_MAX_ATTEMPTS = 5
-/** A meeting that metered usage this recently keeps relay answers at 0 minutes (never cut a meeting off). */
+/** A meeting that started with minutes left keeps relay answers while its usage is this fresh (never cut a meeting off). */
 export const CHAT_GRACE_MS = 10 * 60 * 1000
+/** ...but never longer than this after the meeting started. */
+export const MEETING_GRACE_CAP_MS = 4 * 60 * 60 * 1000
+/** After such a meeting's last usage event, the accurate model still answers (end-of-meeting notes). */
+export const NOTES_GRACE_MS = 15 * 60 * 1000
+const MAX_GRACE_MEETINGS = 50
 const MAX_BODY = 1024 * 1024
 const MAX_CHAT_BODY = 32 * 1024 * 1024
 const MAX_EVENTS = 10_000
@@ -105,7 +110,7 @@ function loadOrCreateKey(keyFile) {
 }
 
 function emptyState() {
-  return { version: 1, clockOffsetMs: 0, accounts: {}, tokens: {}, machinesGranted: [], seenEventIds: [], payments: {} }
+  return { version: 1, clockOffsetMs: 0, accounts: {}, tokens: {}, machinesGranted: [], machineOwners: {}, seenEventIds: [], payments: {} }
 }
 
 function loadState(dataFile) {
@@ -260,11 +265,17 @@ export async function startBillingServer(opts = {}) {
     return payment
   }
 
+  /** Monthly minutes of the account's plan; a free account without a free allowance (reused machine) gets 0. */
+  function periodMinutes(acct) {
+    if (acct.plan === "free" && acct.noFreeAllowance) return 0
+    return PLAN_RULES[acct.plan].monthlyMinutes
+  }
+
   function startPeriod(acct, start, monthlyLeft) {
     const rule = PLAN_RULES[acct.plan]
     acct.periodStart = start
     acct.periodEnd = start + PERIOD_MS
-    acct.monthlyMinutes = rule.monthlyMinutes
+    acct.monthlyMinutes = periodMinutes(acct)
     acct.monthlyMinutesLeft = monthlyLeft
     acct.usedThisPeriod = 0
     acct.allowanceThisPeriod = acct.monthlyMinutesLeft + Math.max(0, acct.signupMinutesLeft)
@@ -294,7 +305,7 @@ export async function startBillingServer(opts = {}) {
         }
       }
       // An unpaid (past-due) period grants no new minutes; signup minutes are untouched.
-      startPeriod(acct, start, paid ? PLAN_RULES[acct.plan].monthlyMinutes : 0)
+      startPeriod(acct, start, paid ? periodMinutes(acct) : 0)
     }
     return changed
   }
@@ -371,9 +382,11 @@ export async function startBillingServer(opts = {}) {
 
     let acct = state.accounts[email]
     if (!acct) {
-      // Signup minutes once per account AND once per machine hash.
-      const signup = machines.has(machine) ? 0 : PLAN_RULES.free.signupMinutes
-      machines.add(machine)
+      // One free allowance per machine hash: a new account on a machine that already belongs to another
+      // account gets neither signup minutes nor monthly free minutes (paid plans still work). The hash is an
+      // unattested client hint (see the design doc), not proof of a device.
+      const reused = machines.has(machine)
+      const signup = reused ? 0 : PLAN_RULES.free.signupMinutes
       acct = {
         accountId: `acct_${crypto.randomUUID()}`,
         email,
@@ -390,9 +403,14 @@ export async function startBillingServer(opts = {}) {
         subscription: "none",
         revoked: false,
         card: null,
-        lastUsageAt: 0
+        graceMeetings: {},
+        noFreeAllowance: reused
       }
-      startPeriod(acct, now(), PLAN_RULES.free.monthlyMinutes)
+      if (!reused) {
+        machines.add(machine)
+        state.machineOwners[machine] = acct.accountId
+      }
+      startPeriod(acct, now(), periodMinutes(acct))
       state.accounts[email] = acct
     } else {
       // Signing in again (reinstall, new device): the existing balance, never a refresh.
@@ -411,6 +429,7 @@ export async function startBillingServer(opts = {}) {
     if (events.length > MAX_EVENTS) throw new HttpError(413, "too many events")
     let accepted = 0
     let duplicates = 0
+    const grace = (acct.graceMeetings ??= {})
     for (const ev of events) {
       if (!ev || typeof ev.id !== "string" || ev.id.length === 0 || ev.id.length > 200) continue
       if (seen.has(ev.id)) {
@@ -420,10 +439,32 @@ export async function startBillingServer(opts = {}) {
       seen.add(ev.id)
       let m = Math.floor(Number(ev.minutes))
       if (!Number.isFinite(m)) m = 1
+      // Grace belongs to a meeting that STARTED while the account still had minutes. An event of an
+      // exhausted account never opens or refreshes grace, and a meeting's grace ends 4 h after it started.
+      const hadMinutes = minutesLeft(acct) > 0 || PLAN_RULES[acct.plan].softCap
+      const key = typeof ev.meetingKey === "string" ? ev.meetingKey.slice(0, 200) : ""
+      if (key) {
+        const g = grace[key]
+        const t = now()
+        if (g) {
+          if (t - g.startedAt <= MEETING_GRACE_CAP_MS) g.lastAt = t
+        } else if (hadMinutes) {
+          grace[key] = { startedAt: t, lastAt: t }
+        }
+      }
       spend(acct, Math.min(5, Math.max(1, m)))
       accepted++
     }
-    if (accepted > 0) acct.lastUsageAt = now()
+    const keys = Object.keys(grace)
+    if (keys.length > 0) {
+      const t = now()
+      for (const k of keys) if (t - grace[k].lastAt > NOTES_GRACE_MS + CHAT_GRACE_MS) delete grace[k]
+      const left = Object.keys(grace)
+      if (left.length > MAX_GRACE_MEETINGS) {
+        left.sort((a, b) => grace[a].lastAt - grace[b].lastAt)
+        for (const k of left.slice(0, left.length - MAX_GRACE_MEETINGS)) delete grace[k]
+      }
+    }
     persist()
     return { accepted, duplicates, entitlement: signed(acct) }
   }
@@ -487,9 +528,12 @@ export async function startBillingServer(opts = {}) {
     return { payments }
   }
 
-  function chatAllowed(acct) {
-    const inGrace = acct.lastUsageAt > 0 && now() - acct.lastUsageAt <= CHAT_GRACE_MS
-    if (inGrace) return null
+  function chatAllowed(acct, model) {
+    const t = now()
+    const meetings = Object.values(acct.graceMeetings ?? {})
+    // Live meeting that started with minutes: any model. Just after it: the accurate model only (notes).
+    if (meetings.some((g) => t - g.lastAt <= CHAT_GRACE_MS && t - g.startedAt <= MEETING_GRACE_CAP_MS)) return null
+    if (model === RELAY_MODELS.accurate && meetings.some((g) => t - g.lastAt <= NOTES_GRACE_MS)) return null
     if (acct.subscription === "past-due") return "payment-failed"
     if (acct.subscription === "expired") return "expired"
     if (minutesLeft(acct) <= 0 && !PLAN_RULES[acct.plan].softCap) return "exhausted"
@@ -499,10 +543,10 @@ export async function startBillingServer(opts = {}) {
   async function chat(req, res, body) {
     const acct = authed(req)
     notRevoked(acct)
-    const blocked = chatAllowed(acct)
+    const model = body?.model
+    const blocked = chatAllowed(acct, model)
     if (blocked) throw new HttpError(402, blocked)
     if (!body || typeof body !== "object" || !Array.isArray(body.messages)) throw new HttpError(400, "messages required")
-    const model = body.model
     if (model !== RELAY_MODELS.fast && model !== RELAY_MODELS.accurate) throw new HttpError(400, "unknown model")
     const stream = body.stream === true
 

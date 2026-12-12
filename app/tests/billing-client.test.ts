@@ -25,6 +25,8 @@ interface Account {
   subscription: ServerEntitlement["subscription"]
   revoked: boolean
   cancelAtPeriodEnd: boolean
+  /** Bumped by a checkout: a new billing period (new periodStart), like the real server. */
+  epoch?: number
 }
 
 function fakeServer() {
@@ -37,6 +39,7 @@ function fakeServer() {
   const machines = new Set<string>()
   let origin = ""
 
+  const srv = { time: 1_700_000_100_000, ticks: 0 }
   const signEnt = (a: Account, key: KeyObject = privateKey, overrideOrigin?: string): SignedEntitlement => {
     const e: ServerEntitlement = {
       accountId: a.accountId,
@@ -47,12 +50,12 @@ function fakeServer() {
       monthlyMinutesLeft: a.monthlyMinutesLeft,
       usedThisPeriod: a.usedThisPeriod,
       allowanceThisPeriod: a.allowanceThisPeriod,
-      periodStart: 1_700_000_000_000,
-      periodEnd: 1_702_592_000_000,
+      periodStart: 1_700_000_000_000 + (a.epoch ?? 0) * 1000,
+      periodEnd: 1_702_592_000_000 + (a.epoch ?? 0) * 1000,
       cancelAtPeriodEnd: a.cancelAtPeriodEnd,
       subscription: a.subscription,
       revoked: a.revoked,
-      issuedAt: 1_700_000_100_000
+      issuedAt: srv.time + ++srv.ticks
     }
     const payload = JSON.stringify(e)
     return { payload, sig: sign(null, Buffer.from(payload), key).toString("base64") }
@@ -128,6 +131,7 @@ function fakeServer() {
           a.monthlyMinutesLeft = a.monthlyMinutes
           a.allowanceThisPeriod = a.monthlyMinutes + a.signupMinutesLeft
           a.usedThisPeriod = 0
+          a.epoch = (a.epoch ?? 0) + 1
         }
         return send(200, { paymentId: payments.get(body.idempotencyKey), entitlement: signEnt(a) })
       }
@@ -147,7 +151,10 @@ function fakeServer() {
     payments,
     checkoutKeys,
     signEnt,
+    clock: srv,
     reset() {
+      srv.time = 1_700_000_100_000
+      srv.ticks = 0
       accounts.clear()
       tokens.clear()
       seenEvents.clear()
@@ -412,8 +419,13 @@ describe("BillingService — test mode", () => {
     const b = await signedIn()
     const before = b.view()
     clock += 365 * 24 * 3600 * 1000
-    expect(b.view()).toEqual(before)
+    // The client clock moved forward: the numbers never change, but a cache that old pays no AI hours.
+    expect(b.view().minutesLeft).toBe(before.minutesLeft)
+    expect(b.view().status).toBe("offline")
+    expect(b.aiAllowed()).toBe(false)
+    srv.clock.time = clock // the server's clock agrees: a fresh verified response unblocks
     expect((await b.refresh()).minutesLeft).toBe(before.minutesLeft)
+    expect(b.aiAllowed()).toBe(true)
     clock -= 2 * 365 * 24 * 3600 * 1000
     expect((await b.refresh()).minutesLeft).toBe(before.minutesLeft)
   })
@@ -502,3 +514,117 @@ describe("machineHash", () => {
     expect(h).not.toContain(os.hostname().toLowerCase())
   })
 })
+
+describe("BillingService — hardening after review", () => {
+  const acct = () => srv.accounts.get("a@example.com")!
+  type F = typeof fetch
+  const callSpy = (url: string, init: RequestInit): Promise<Response> => (fetchSpy as unknown as (u: string, i: RequestInit) => Promise<Response>)(url, init)
+  const asFetch = (f: (url: string, init: RequestInit) => Promise<Response>) => f as unknown as F
+
+  it("replaying an older validly-signed entitlement never raises the balance", async () => {
+    let replay: SignedEntitlement | null = null
+    const b = await signedIn("a@example.com", {
+      fetch: asFetch(async (url, init) => (replay && url.endsWith("/v1/entitlement") ? Response.json({ entitlement: replay }) : callSpy(url, init)))
+    })
+    const old = srv.signEnt(acct())
+    await b.postUsage(ev(10))
+    const after = b.view().minutesLeft!
+    expect(after).toBe(PLAN_RULES.free.signupMinutes + PLAN_RULES.free.monthlyMinutes - 10)
+    replay = old
+    const v = await b.refresh()
+    expect(v.minutesLeft).toBe(after)
+    expect(v.usedThisPeriod).toBe(10)
+    // same period, lower usedThisPeriod, even if issuedAt were newer, is refused too
+    const a = acct()
+    const lower = srv.signEnt({ ...a, usedThisPeriod: 3, monthlyMinutesLeft: a.monthlyMinutesLeft + 7 })
+    replay = lower
+    expect((await b.refresh()).minutesLeft).toBe(after)
+  })
+
+  it("a replay is also refused after a restart (cache stays the newest)", async () => {
+    const b = await signedIn()
+    const old = srv.signEnt(acct())
+    await b.postUsage(ev(10))
+    const b2 = make({ fetch: asFetch(async (url, init) => (url.endsWith("/v1/entitlement") ? Response.json({ entitlement: old }) : callSpy(url, init))) })
+    await b2.start()
+    expect(b2.view().minutesLeft).toBe(PLAN_RULES.free.signupMinutes + PLAN_RULES.free.monthlyMinutes - 10)
+  })
+
+  it("a usage answer that fails verification keeps subtracting the acked minutes", async () => {
+    const b = await signedIn("a@example.com", {
+      fetch: asFetch(async (url, init) => {
+        const res = await callSpy(url, init)
+        if (!url.endsWith("/v1/usage")) return res
+        const j = (await res.json()) as { entitlement: { payload: string } }
+        return Response.json({ ...j, entitlement: { payload: j.entitlement.payload, sig: "AAAA" } })
+      })
+    })
+    const before = b.view().minutesLeft!
+    const events = ev(7)
+    b.applyUsage(events)
+    expect(b.view().minutesLeft).toBe(before - 7)
+    await expect(b.postUsage(events)).rejects.toThrow()
+    expect(b.view().minutesLeft).toBe(before - 7) // not back up
+    expect(b.view().queued).toBe(7)
+    expect(b.view().status).toBe("offline")
+  })
+
+  it("a cache older than 7 days shows its numbers but allows no AI until a fresh verified response", async () => {
+    const b = await signedIn()
+    const shown = b.view().minutesLeft
+    clock += 6 * 24 * 3600 * 1000
+    net.offline = true
+    const near = make()
+    await near.start()
+    expect(near.aiAllowed()).toBe(true)
+
+    clock += 2 * 24 * 3600 * 1000 // 8 days
+    const old = make()
+    await old.start()
+    const v = old.view()
+    expect(v.status).toBe("offline")
+    expect(v.minutesLeft).toBe(shown)
+    expect(v.message).toMatch(/7 days/)
+    expect(v.message).toMatch(/own API key|Reconnect/)
+    expect(old.aiAllowed()).toBe(false)
+    // an old signed replay does not unblock it
+    net.offline = false
+    srv.clock.time = clock
+    expect((await old.refresh()).status).toBe("ok")
+    expect(old.aiAllowed()).toBe(true)
+  })
+
+  it("authed requests run one at a time, so a slower older answer cannot land after a newer one", async () => {
+    let inFlight = 0
+    let maxInFlight = 0
+    const order: string[] = []
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    let first = true
+    const b = await signedIn("a@example.com", {
+      fetch: asFetch(async (url, init) => {
+        if (!url.includes("/v1/entitlement") && !url.includes("/v1/usage")) return callSpy(url, init)
+        inFlight++
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        order.push(url.endsWith("/v1/usage") ? "usage" : "entitlement")
+        if (first) {
+          first = false
+          await gate
+        }
+        const r = await callSpy(url, init)
+        inFlight--
+        return r
+      })
+    })
+    const p1 = b.refresh()
+    const p2 = b.postUsage(ev(2))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(order).toEqual(["entitlement"]) // the second waits for the first
+    release()
+    await Promise.all([p1, p2])
+    expect(order).toEqual(["entitlement", "usage"])
+    expect(maxInFlight).toBe(1)
+    expect(b.view().usedThisPeriod).toBe(2)
+  })
+})
+
